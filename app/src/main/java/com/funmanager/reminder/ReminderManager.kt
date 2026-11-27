@@ -32,8 +32,10 @@ class ReminderManager(context: Context, private val store: ReminderStore = Remin
     }
 
     /**
-     * Hẹn lần nhắc kế tiếp (hoặc huỷ khi đã tắt). Dùng báo thức không chính xác (lệch tối đa vài phút)
-     * nên không cần quyền SCHEDULE_EXACT_ALARM.
+     * Hẹn lần nhắc kế tiếp (hoặc huỷ khi đã tắt). Dùng báo thức không chính xác nên không cần quyền
+     * SCHEDULE_EXACT_ALARM, nhưng phải là loại `AllowWhileIdle`: khi app đã tắt và màn hình tắt, máy vào Doze
+     * và báo thức thường (`set`/`setWindow`) bị hoãn tới cửa sổ bảo trì kế tiếp, có khi trễ hàng giờ.
+     * Đổi lại hệ thống được phép báo trễ tới ~1 giờ so với giờ đặt (chấp nhận được cho lời nhắc buổi tối).
      */
     fun schedule() {
         val alarms = context.getSystemService(AlarmManager::class.java)
@@ -44,7 +46,7 @@ class ReminderManager(context: Context, private val store: ReminderStore = Remin
             return
         }
         val at = nextReminderAt(LocalDateTime.now(), s.time).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        alarms.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW_MS, pending)
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
     }
 
     private fun alarmIntent(): PendingIntent = PendingIntent.getBroadcast(
@@ -53,8 +55,4 @@ class ReminderManager(context: Context, private val store: ReminderStore = Remin
         Intent(context, ReminderReceiver::class.java).setAction(ReminderReceiver.ACTION_REMIND),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
-
-    private companion object {
-        const val WINDOW_MS = 10 * 60 * 1000L
-    }
 }
