@@ -47,6 +47,7 @@ import com.funmanager.ui.savings.GoalDetailViewModel
 import com.funmanager.ui.savings.SavingsRoute
 import com.funmanager.ui.search.SearchRoute
 import com.funmanager.ui.settings.AppearanceRoute
+import com.funmanager.ui.settings.BankSettingsRoute
 import com.funmanager.ui.settings.ReminderRoute
 import com.funmanager.ui.settings.SecurityRoute
 import com.funmanager.ui.theme.LocalAppColors
@@ -60,7 +61,8 @@ private enum class Tab(val route: String, @StringRes val label: Int, val icon: I
     Savings("savings", R.string.tab_savings, Icons.Filled.Savings),
 }
 
-private const val EDIT_ROUTE = "edit?${EditTransactionViewModel.ARG_ID}={${EditTransactionViewModel.ARG_ID}}"
+private const val EDIT_ROUTE = "edit?${EditTransactionViewModel.ARG_ID}={${EditTransactionViewModel.ARG_ID}}" +
+    "&${EditTransactionViewModel.ARG_PENDING_ID}={${EditTransactionViewModel.ARG_PENDING_ID}}"
 
 private const val CATEGORIES_ROUTE = "categories"
 private const val RECURRING_ROUTE = "recurring"
@@ -68,6 +70,7 @@ private const val SEARCH_ROUTE = "search"
 private const val WALLETS_ROUTE = "wallets"
 private const val SECURITY_ROUTE = "security"
 private const val REMINDER_ROUTE = "reminder"
+private const val BANK_ROUTE = "bank"
 private const val APPEARANCE_ROUTE = "appearance"
 private const val RECURRING_EDIT_ROUTE =
     "recurring/edit?${EditRecurringViewModel.ARG_ID}={${EditRecurringViewModel.ARG_ID}}"
@@ -83,6 +86,10 @@ private fun recurringEditRoute(id: Long = EditRecurringViewModel.NEW_ID) =
 
 private fun editRoute(id: Long = EditTransactionViewModel.NEW_ID) = "edit?${EditTransactionViewModel.ARG_ID}=$id"
 
+/** Màn thêm giao dịch điền sẵn từ một mục chờ ngân hàng. */
+private fun pendingBankRoute(pendingId: Long) =
+    "edit?${EditTransactionViewModel.ARG_ID}=${EditTransactionViewModel.NEW_ID}&${EditTransactionViewModel.ARG_PENDING_ID}=$pendingId"
+
 /** Cỡ chữ nhãn tab: theo cỡ chữ hệ thống nhưng không quá 1.3× để 4 nhãn vẫn nằm trên một dòng. */
 @Composable
 private fun navLabelSize(): TextUnit {
@@ -94,8 +101,19 @@ private fun navLabelSize(): TextUnit {
 private const val MAX_NAV_LABEL_SCALE = 1.3f
 
 @Composable
-fun FunManagerNavHost(addRequested: Boolean = false, onAddHandled: () -> Unit = {}) {
+fun FunManagerNavHost(
+    addRequested: Boolean = false,
+    onAddHandled: () -> Unit = {},
+    pendingBankRequested: Long? = null,
+    onPendingBankHandled: () -> Unit = {},
+) {
     val navController = rememberNavController()
+    LaunchedEffect(pendingBankRequested) {
+        if (pendingBankRequested != null) {
+            navController.navigate(pendingBankRoute(pendingBankRequested)) { launchSingleTop = true }
+            onPendingBankHandled()
+        }
+    }
     LaunchedEffect(addRequested) {
         if (addRequested) {
             navController.navigate(editRoute()) { launchSingleTop = true }
@@ -155,11 +173,14 @@ fun FunManagerNavHost(addRequested: Boolean = false, onAddHandled: () -> Unit = 
                     onOpenSecurity = { navController.navigate(SECURITY_ROUTE) },
                     onOpenAppearance = { navController.navigate(APPEARANCE_ROUTE) },
                     onOpenReminder = { navController.navigate(REMINDER_ROUTE) },
+                    onOpenBankSettings = { navController.navigate(BANK_ROUTE) },
+                    onOpenPendingBank = { navController.navigate(pendingBankRoute(it)) },
                 )
             }
             composable(APPEARANCE_ROUTE) { AppearanceRoute(onBack = { navController.popBackStack() }) }
             composable(SECURITY_ROUTE) { SecurityRoute(onBack = { navController.popBackStack() }) }
             composable(REMINDER_ROUTE) { ReminderRoute(onBack = { navController.popBackStack() }) }
+            composable(BANK_ROUTE) { BankSettingsRoute(onBack = { navController.popBackStack() }) }
             composable(WALLETS_ROUTE) { WalletsRoute(onBack = { navController.popBackStack() }) }
             composable(SEARCH_ROUTE) {
                 SearchRoute(
@@ -223,6 +244,10 @@ fun FunManagerNavHost(addRequested: Boolean = false, onAddHandled: () -> Unit = 
                     navArgument(EditTransactionViewModel.ARG_ID) {
                         type = NavType.LongType
                         defaultValue = EditTransactionViewModel.NEW_ID
+                    },
+                    navArgument(EditTransactionViewModel.ARG_PENDING_ID) {
+                        type = NavType.LongType
+                        defaultValue = EditTransactionViewModel.NO_PENDING
                     },
                 ),
             ) {

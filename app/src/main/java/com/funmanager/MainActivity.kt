@@ -23,6 +23,9 @@ class MainActivity : ComponentActivity() {
     /** true khi được mở từ nút ＋ của widget; NavHost sẽ chuyển tới màn thêm giao dịch rồi đặt lại. */
     private val addRequested = mutableStateOf(false)
 
+    /** Id mục chờ ngân hàng khi mở từ thông báo "Vừa chi…"; NavHost mở màn phân loại rồi đặt lại. */
+    private val pendingBankRequested = mutableStateOf<Long?>(null)
+
     private val container get() = (application as FunManagerApp).container
     private val lock: AppLockManager get() = container.appLock
 
@@ -43,6 +46,8 @@ class MainActivity : ComponentActivity() {
                     FunManagerNavHost(
                         addRequested = addRequested.value,
                         onAddHandled = { addRequested.value = false },
+                        pendingBankRequested = pendingBankRequested.value,
+                        onPendingBankHandled = { pendingBankRequested.value = null },
                     )
                     if (locked) {
                         LockScreen(
@@ -98,9 +103,13 @@ class MainActivity : ComponentActivity() {
             container.selectedMonth.value = YearMonth.now()
             addRequested.value = true
         }
+        val pendingId = intent?.getLongExtra(EXTRA_PENDING_BANK_ID, NO_PENDING) ?: NO_PENDING
+        if (pendingId != NO_PENDING) pendingBankRequested.value = pendingId
     }
 
     companion object {
         const val EXTRA_ADD_TRANSACTION = "com.funmanager.extra.ADD_TRANSACTION"
+        const val EXTRA_PENDING_BANK_ID = "com.funmanager.extra.PENDING_BANK_ID"
+        private const val NO_PENDING = -1L
     }
 }

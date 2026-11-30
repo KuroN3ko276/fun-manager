@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.funmanager.bank.BankManager
 import com.funmanager.data.Budget
 import com.funmanager.data.Category
 import com.funmanager.data.FinanceRepository
+import com.funmanager.data.PendingBankTransaction
 import com.funmanager.data.RecurringRule
 import com.funmanager.data.Transaction
 import com.funmanager.data.Wallet
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -38,12 +41,15 @@ data class HomeUiState(
     val allowance: DailyAllowance? = null,
     /** Tên ví theo id; rỗng khi chỉ có một ví (không cần hiển thị). */
     val walletNames: Map<Long, String> = emptyMap(),
+    /** Giao dịch ngân hàng chờ chọn danh mục (luôn hiện, không phụ thuộc tháng đang xem). */
+    val pendingBank: List<PendingBankTransaction> = emptyList(),
     val loading: Boolean = true,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(
-    repository: FinanceRepository,
+    private val repository: FinanceRepository,
+    private val bank: BankManager,
     private val selectedMonth: MutableStateFlow<YearMonth>,
 ) : ViewModel() {
 
@@ -57,7 +63,8 @@ class HomeViewModel(
         ) { transactions, budgets, categories, wallets, rules ->
             buildState(month, transactions, budgets, categories, wallets, rules)
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+    }.combine(repository.pendingBank) { state, pending -> state.copy(pendingBank = pending) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     private fun buildState(
         month: YearMonth,
@@ -87,9 +94,17 @@ class HomeViewModel(
         selectedMonth.value = month
     }
 
+    /** Bỏ qua một giao dịch ngân hàng (ví dụ chuyển tiền giữa các tài khoản của chính mình). */
+    fun dismissPendingBank(id: Long) {
+        viewModelScope.launch {
+            repository.dismissPendingBank(id)
+            bank.cancelNotification(id)
+        }
+    }
+
     companion object {
         val Factory = viewModelFactory {
-            initializer { HomeViewModel(container.repository, container.selectedMonth) }
+            initializer { HomeViewModel(container.repository, container.bank, container.selectedMonth) }
         }
     }
 }

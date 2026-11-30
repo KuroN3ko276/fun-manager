@@ -6,6 +6,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.funmanager.bank.BankManager
 import com.funmanager.data.Category
 import com.funmanager.data.FinanceRepository
 import com.funmanager.data.Transaction
@@ -13,6 +14,7 @@ import com.funmanager.data.TransactionType
 import com.funmanager.data.Wallet
 import com.funmanager.domain.groupDigits
 import com.funmanager.domain.parseVnd
+import com.funmanager.domain.suggestCategory
 import com.funmanager.ui.components.formatAmountInput
 import com.funmanager.ui.container
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,11 +48,15 @@ data class EditUiState(
 
 class EditTransactionViewModel(
     private val repository: FinanceRepository,
+    private val bank: BankManager,
     savedStateHandle: SavedStateHandle,
     selectedMonth: YearMonth,
 ) : ViewModel() {
 
     private val id: Long = savedStateHandle.get<Long>(ARG_ID) ?: NEW_ID
+
+    /** Mục chờ ngân hàng đang được phân loại; null khi thêm/sửa bình thường. */
+    private val pendingId: Long? = savedStateHandle.get<Long>(ARG_PENDING_ID)?.takeIf { it != NO_PENDING }
     private var original: Transaction? = null
 
     private val _state = MutableStateFlow(
@@ -64,8 +70,23 @@ class EditTransactionViewModel(
             val wallets = repository.wallets.first()
             val existing = if (id == NEW_ID) null else repository.transaction(id)
             original = existing
+            val pending = pendingId?.let { repository.pendingBank(it) }
             _state.update { s ->
-                if (existing == null) {
+                if (pending != null) {
+                    val bankWallet = bank.walletId.value?.takeIf { wid -> wallets.any { it.id == wid } }
+                    s.copy(
+                        allCategories = categories,
+                        wallets = wallets,
+                        walletId = bankWallet ?: wallets.firstOrNull()?.id ?: Wallet.DEFAULT_ID,
+                        type = pending.type,
+                        amountText = groupDigits(pending.amount.toString()),
+                        date = pending.date,
+                        note = pending.content,
+                        categoryId = suggestCategory(pending.content, pending.type, repository.recentTransactions())
+                            ?.takeIf { cid -> categories.any { it.id == cid } }
+                            ?: categories.firstOrNull { it.type == pending.type }?.id,
+                    )
+                } else if (existing == null) {
                     s.copy(
                         allCategories = categories,
                         wallets = wallets,
@@ -114,18 +135,23 @@ class EditTransactionViewModel(
             _state.update { it.copy(showErrors = true) }
             return
         }
+        val transaction = Transaction(
+            id = original?.id ?: 0,
+            amount = amount,
+            type = s.type,
+            categoryId = categoryId,
+            date = s.date,
+            note = s.note.trim(),
+            walletId = s.walletId,
+        )
         viewModelScope.launch {
-            repository.save(
-                Transaction(
-                    id = original?.id ?: 0,
-                    amount = amount,
-                    type = s.type,
-                    categoryId = categoryId,
-                    date = s.date,
-                    note = s.note.trim(),
-                    walletId = s.walletId,
-                ),
-            )
+            val pending = pendingId
+            if (pending != null) {
+                repository.savePendingBank(transaction, pending)
+                bank.cancelNotification(pending)
+            } else {
+                repository.save(transaction)
+            }
             _state.update { it.copy(done = true) }
         }
     }
@@ -141,6 +167,8 @@ class EditTransactionViewModel(
     companion object {
         const val ARG_ID = "id"
         const val NEW_ID = -1L
+        const val ARG_PENDING_ID = "pendingId"
+        const val NO_PENDING = -1L
 
         private fun defaultDate(month: YearMonth): LocalDate {
             val today = LocalDate.now()
@@ -151,6 +179,7 @@ class EditTransactionViewModel(
             initializer {
                 EditTransactionViewModel(
                     container.repository,
+                    container.bank,
                     createSavedStateHandle(),
                     container.selectedMonth.value,
                 )

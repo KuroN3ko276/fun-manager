@@ -87,6 +87,22 @@ data class BudgetAdjustment(
     val amount: Long,
 )
 
+/**
+ * Giao dịch đọc được từ thông báo ngân hàng, đang chờ bạn chọn danh mục.
+ * Chỉ lưu các trường đã tách, không lưu nguyên văn thông báo.
+ */
+@Entity(tableName = "pending_bank_transactions")
+data class PendingBankTransaction(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val amount: Long,
+    val type: TransactionType,
+    /** Nội dung chuyển khoản. */
+    val content: String,
+    val date: LocalDate,
+    /** Thời điểm nhận thông báo (epoch millis), dùng để chống trùng. */
+    val receivedAt: Long,
+)
+
 @Entity(tableName = "savings_goals")
 data class SavingsGoal(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

@@ -47,6 +47,16 @@
                 android:resource="@xml/summary_widget_info" />
         </receiver>
 
+        <service
+            android:name=".bank.BankNotificationListener"
+            android:exported="true"
+            android:label="@string/bank_listener_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".reminder.ReminderReceiver"
             android:exported="false">

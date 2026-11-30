@@ -263,4 +263,24 @@
     <string name="suggest_current">Hiện tại %1$s</string>
     <string name="suggest_apply">Áp dụng (%1$d)</string>
     <string name="suggest_use_average">TB %1$d tháng: %2$s · Dùng</string>
+
+    <string name="bank_settings">Ngân hàng</string>
+    <string name="bank_listener_label">Tự ghi giao dịch VietinBank</string>
+    <string name="bank_intro">Khi VietinBank iPay báo biến động số dư, app sẽ hỏi bạn chọn danh mục, với số tiền và nội dung chuyển khoản đã điền sẵn.</string>
+    <string name="bank_access_on">Đang đọc thông báo VietinBank</string>
+    <string name="bank_access_off">Chưa được cấp quyền đọc thông báo</string>
+    <string name="bank_access_howto">Bấm nút dưới, tìm "Quản lý chi tiêu" và bật quyền truy cập thông báo. Nếu Android báo "cài đặt bị hạn chế", vào Thông tin ứng dụng → ⋮ → Cho phép cài đặt bị hạn chế rồi thử lại.</string>
+    <string name="bank_access_grant">Cấp quyền</string>
+    <string name="bank_access_manage">Mở cài đặt quyền</string>
+    <string name="bank_notifications_off">Thông báo của app đang tắt nên bạn sẽ không được hỏi ngay. Giao dịch vẫn nằm trong mục "Chờ phân loại" trên màn Giao dịch.</string>
+    <string name="bank_wallet">Ghi vào ví</string>
+    <string name="bank_privacy_note">App chỉ đọc thông báo của VietinBank iPay và bỏ qua mọi app khác. Chỉ số tiền, chiều tiền, ngày và nội dung chuyển khoản được lưu trên máy; không lưu số tài khoản hay số dư, không gửi đi đâu.</string>
+    <string name="bank_channel">Giao dịch ngân hàng</string>
+    <string name="bank_channel_desc">Hỏi chọn danh mục khi VietinBank báo biến động số dư.</string>
+    <string name="bank_notify_spent">Vừa chi %1$s</string>
+    <string name="bank_notify_received">Vừa nhận %1$s</string>
+    <string name="bank_notify_pick_category">Chạm để chọn danh mục</string>
+    <string name="bank_notify_public">Có giao dịch ngân hàng mới</string>
+    <string name="bank_pending_title">Chờ phân loại (%1$d)</string>
+    <string name="bank_pending_dismiss">Bỏ qua giao dịch này</string>
 </resources>

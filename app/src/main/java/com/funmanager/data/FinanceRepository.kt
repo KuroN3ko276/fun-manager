@@ -235,7 +235,41 @@ class FinanceRepository(private val db: AppDatabase) {
         )
     }
 
+    /** Giao dịch ngân hàng đang chờ chọn danh mục, mới nhất trước. */
+    val pendingBank: Flow<List<PendingBankTransaction>> = db.pendingBankDao().observeAll()
+
+    suspend fun pendingBank(id: Long): PendingBankTransaction? = db.pendingBankDao().get(id)
+
+    /**
+     * Thêm một mục chờ; bỏ qua (trả về null) nếu đã có mục giống hệt trong vòng [DUPLICATE_WINDOW_MS],
+     * vì app ngân hàng có thể đăng lại cùng một thông báo.
+     */
+    suspend fun addPendingBank(pending: PendingBankTransaction): Long? = db.withTransaction {
+        val dao = db.pendingBankDao()
+        val similar = dao.countSimilar(
+            pending.amount,
+            pending.type,
+            pending.content,
+            pending.receivedAt - DUPLICATE_WINDOW_MS,
+            pending.receivedAt + DUPLICATE_WINDOW_MS,
+        )
+        if (similar > 0) null else dao.insert(pending)
+    }
+
+    suspend fun dismissPendingBank(id: Long) = db.pendingBankDao().delete(id)
+
+    /** Lưu giao dịch đã phân loại và xoá mục chờ tương ứng trong cùng một transaction. */
+    suspend fun savePendingBank(transaction: Transaction, pendingId: Long) = db.withTransaction {
+        db.transactionDao().upsert(transaction)
+        db.pendingBankDao().delete(pendingId)
+    }
+
+    /** Giao dịch gần nhất (mới trước), để gợi ý danh mục theo ghi chú. */
+    suspend fun recentTransactions(limit: Int = 500): List<Transaction> = db.transactionDao().getRecent(limit)
+
     suspend fun allCategories(): List<Category> = db.categoryDao().getAll()
 }
+
+private const val DUPLICATE_WINDOW_MS = 10 * 60 * 1000L
 
 data class WidgetData(val snapshot: MonthSnapshot, val lines: List<WidgetCategoryLine>, val allowance: DailyAllowance?)

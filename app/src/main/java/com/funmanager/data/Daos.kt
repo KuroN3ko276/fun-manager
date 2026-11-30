@@ -32,6 +32,9 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE date BETWEEN :start AND :end")
     suspend fun getBetween(start: LocalDate, end: LocalDate): List<Transaction>
 
+    @Query("SELECT * FROM transactions ORDER BY date DESC, id DESC LIMIT :limit")
+    suspend fun getRecent(limit: Int): List<Transaction>
+
     @Query("SELECT * FROM transactions ORDER BY date DESC, id DESC")
     fun observeAll(): Flow<List<Transaction>>
 
@@ -100,6 +103,29 @@ interface BudgetDao {
 
     @Query("DELETE FROM budget_adjustments WHERE fromCategoryId = :categoryId OR toCategoryId = :categoryId")
     suspend fun deleteAdjustmentsForCategory(categoryId: Long)
+}
+
+@Dao
+interface PendingBankDao {
+    @Query("SELECT * FROM pending_bank_transactions ORDER BY receivedAt DESC")
+    fun observeAll(): Flow<List<PendingBankTransaction>>
+
+    @Query("SELECT * FROM pending_bank_transactions WHERE id = :id")
+    suspend fun get(id: Long): PendingBankTransaction?
+
+    @Insert
+    suspend fun insert(pending: PendingBankTransaction): Long
+
+    @Query("DELETE FROM pending_bank_transactions WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query(
+        """
+        SELECT COUNT(*) FROM pending_bank_transactions
+        WHERE amount = :amount AND type = :type AND content = :content AND receivedAt BETWEEN :from AND :to
+        """,
+    )
+    suspend fun countSimilar(amount: Long, type: TransactionType, content: String, from: Long, to: Long): Int
 }
 
 @Dao

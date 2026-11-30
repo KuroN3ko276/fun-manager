@@ -1,6 +1,7 @@
 package com.funmanager
 
 import android.content.Context
+import com.funmanager.bank.BankManager
 import com.funmanager.data.AppDatabase
 import com.funmanager.data.FinanceRepository
 import com.funmanager.data.LockStore
@@ -28,6 +29,8 @@ class AppContainer(context: Context) {
     val appLock = AppLockManager(LockStore(appContext))
 
     val reminders = ReminderManager(appContext)
+
+    val bank = BankManager(appContext)
 
     private val themeStore = ThemeStore(appContext)
 

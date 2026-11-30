@@ -16,6 +16,7 @@
 - [x] **Nhiều ví/tài khoản** — tiền mặt, ngân hàng, thẻ tín dụng; chuyển tiền giữa ví.
 - [ ] **Xuất CSV / sao lưu & khôi phục** — lưu ra file để không mất dữ liệu khi đổi máy.
 - [x] **Nhắc nhở hằng ngày** — notification nhắc ghi chi tiêu buổi tối.
+- [x] **Tự ghi từ thông báo VietinBank** — đọc thông báo biến động số dư của iPay, đưa vào "Chờ phân loại" với số tiền và nội dung điền sẵn, gợi ý danh mục theo nội dung.
 - [x] **Widget màn hình chính** — số đã chi, số tiền còn lại theo danh mục tự chọn (không hiện thu nhập).
 - [x] **Khoá app** — vân tay hoặc PIN.
 - [x] **Mục tiêu tiết kiệm** — đặt mục tiêu và theo dõi tiến độ.

@@ -1,6 +1,7 @@
 package com.funmanager.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,8 +18,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
@@ -45,12 +48,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.funmanager.R
 import com.funmanager.data.Category
+import com.funmanager.data.PendingBankTransaction
 import com.funmanager.data.Transaction
 import com.funmanager.data.TransactionType
 import com.funmanager.domain.BudgetLevel
@@ -64,8 +69,10 @@ import com.funmanager.ui.components.DayGroupCard
 import com.funmanager.ui.components.GlassCard
 import com.funmanager.ui.components.MonthSelector
 import com.funmanager.ui.components.TransactionItem
+import com.funmanager.ui.components.shortDate
 import com.funmanager.ui.theme.ExpenseColor
 import com.funmanager.ui.theme.FunManagerTheme
+import com.funmanager.ui.theme.IncomeColor
 import com.funmanager.ui.theme.WarningColor
 import java.time.LocalDate
 import java.time.YearMonth
@@ -83,10 +90,14 @@ fun HomeRoute(
     onOpenSecurity: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenReminder: () -> Unit,
+    onOpenBankSettings: () -> Unit,
+    onOpenPendingBank: (Long) -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    HomeScreen(state, viewModel::onMonthChange, onAdd, onOpen, onOpenBudget, onOpenCategories, onOpenRecurring, onOpenSearch, onOpenWallets, onOpenSecurity, onOpenAppearance, onOpenReminder)
+    HomeScreen(state, viewModel::onMonthChange, onAdd, onOpen, onOpenBudget, onOpenCategories, onOpenRecurring, onOpenSearch, onOpenWallets, onOpenSecurity, onOpenAppearance, onOpenReminder,
+        onOpenBankSettings, onOpenPendingBank, viewModel::dismissPendingBank,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -104,6 +115,9 @@ fun HomeScreen(
     onOpenSecurity: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenReminder: () -> Unit,
+    onOpenBankSettings: () -> Unit,
+    onOpenPendingBank: (Long) -> Unit,
+    onDismissPendingBank: (Long) -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Scaffold(
@@ -159,6 +173,14 @@ fun HomeScreen(
                             },
                         )
                         DropdownMenuItem(
+                            text = { Text(stringResource(R.string.bank_settings)) },
+                            leadingIcon = { Icon(Icons.Filled.AccountBalance, contentDescription = null) },
+                            onClick = {
+                                menuOpen = false
+                                onOpenBankSettings()
+                            },
+                        )
+                        DropdownMenuItem(
                             text = { Text(stringResource(R.string.security)) },
                             leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
                             onClick = {
@@ -184,6 +206,9 @@ fun HomeScreen(
             item { SummaryCard(state) }
             state.allowance?.let { allowance ->
                 item { AllowanceCard(allowance, onClick = onOpenBudget) }
+            }
+            if (state.pendingBank.isNotEmpty()) {
+                item { PendingBankCard(state.pendingBank, onOpenPendingBank, onDismissPendingBank) }
             }
             if (state.budget.hasAlert) {
                 item { BudgetAlert(state.budget, onClick = onOpenBudget) }
@@ -218,6 +243,46 @@ private fun SummaryCard(state: HomeUiState) {
         incomeLabel = stringResource(R.string.income),
         expenseLabel = stringResource(R.string.expense),
     )
+}
+
+/** Giao dịch đọc từ thông báo ngân hàng, chờ chọn danh mục: chạm để phân loại, ✕ để bỏ qua. */
+@Composable
+private fun PendingBankCard(items: List<PendingBankTransaction>, onOpen: (Long) -> Unit, onDismiss: (Long) -> Unit) {
+    GlassCard(Modifier.fillMaxWidth(), strong = true) {
+        Column(Modifier.padding(top = 12.dp, bottom = 4.dp)) {
+            Text(
+                stringResource(R.string.bank_pending_title, items.size),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            items.forEach { p ->
+                val income = p.type == TransactionType.INCOME
+                Row(
+                    Modifier.fillMaxWidth().clickable { onOpen(p.id) }.padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            (if (income) "+" else "−") + formatVnd(p.amount),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (income) IncomeColor else ExpenseColor,
+                        )
+                        Text(
+                            listOf(p.date.shortDate(), p.content).filter { it.isNotBlank() }.joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    IconButton(onClick = { onDismiss(p.id) }) {
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.bank_pending_dismiss))
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** "Hôm nay còn được tiêu": ngân sách còn lại (đã trừ định kỳ sắp tới) chia đều cho số ngày còn lại. */
@@ -356,6 +421,9 @@ private fun HomeScreenPreview() {
             onOpenSecurity = {},
             onOpenAppearance = {},
             onOpenReminder = {},
+            onOpenBankSettings = {},
+            onOpenPendingBank = {},
+            onDismissPendingBank = {},
         )
     }
 }
