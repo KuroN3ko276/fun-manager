@@ -1,5 +1,8 @@
 package com.funmanager.domain
 
+import com.funmanager.data.GoalWithSaved
+import com.funmanager.data.SavingsGoal
+import com.funmanager.data.Wallet
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
@@ -23,3 +26,19 @@ fun monthlyNeeded(progress: GoalProgress, today: LocalDate, deadline: LocalDate?
 
 /** Kiểm tra số tiền rút: phải > 0 và không vượt số đã để dành. */
 fun canWithdraw(amount: Long, saved: Long): Boolean = amount in 1..saved
+
+/**
+ * Mục tiêu liên kết ví: số đã để dành = số dư hiện tại của ví ([balances] theo id ví), thay cho
+ * tổng các lần nạp/rút tay. Ví không còn (đã xoá) thì quay về tổng nạp/rút.
+ */
+fun applyLinkedWallets(goals: List<GoalWithSaved>, balances: Map<Long, Long>): List<GoalWithSaved> =
+    goals.map { item ->
+        val balance = item.goal.walletId?.let { balances[it] }
+        if (balance == null) item else item.copy(saved = balance)
+    }
+
+/** Ví có thể liên kết cho mục tiêu [editingGoalId] (null = mục tiêu mới): bỏ ví đã gắn với mục tiêu khác. */
+fun linkableWallets(wallets: List<Wallet>, goals: List<SavingsGoal>, editingGoalId: Long?): List<Wallet> {
+    val taken = goals.filter { it.id != editingGoalId }.mapNotNullTo(HashSet()) { it.walletId }
+    return wallets.filter { it.id !in taken }
+}

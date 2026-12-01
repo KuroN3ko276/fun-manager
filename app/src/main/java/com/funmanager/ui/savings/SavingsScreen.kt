@@ -83,7 +83,7 @@ fun SavingsScreen(state: SavingsUiState, onAdd: () -> Unit, onOpen: (Long) -> Un
                 }
             }
             items(state.goals, key = { it.goal.id }) { item ->
-                GoalCard(item, onClick = { onOpen(item.goal.id) })
+                GoalCard(item, linkedWallet = state.linkedWallets[item.goal.id], onClick = { onOpen(item.goal.id) })
             }
         }
     }
@@ -100,8 +100,9 @@ private fun SavingsScreenPreview() {
                         SavingsGoal(1, "Mua xe máy", 40_000_000, "transport", 0xFF42A5F5, LocalDate.of(2027, 6, 30)),
                         12_500_000,
                     ),
-                    GoalWithSaved(SavingsGoal(2, "Quỹ khẩn cấp", 30_000_000, "savings", 0xFF66BB6A), 30_000_000),
+                    GoalWithSaved(SavingsGoal(2, "Quỹ khẩn cấp", 30_000_000, "savings", 0xFF66BB6A, walletId = 2), 30_000_000),
                 ),
+                linkedWallets = mapOf(2L to "MBbank"),
                 loading = false,
             ),
             onAdd = {},

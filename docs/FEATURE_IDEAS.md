@@ -20,6 +20,7 @@
 - [x] **Widget màn hình chính** — số đã chi, số tiền còn lại theo danh mục tự chọn (không hiện thu nhập).
 - [x] **Khoá app** — vân tay hoặc PIN.
 - [x] **Mục tiêu tiết kiệm** — đặt mục tiêu và theo dõi tiến độ.
+- [x] **Liên kết mục tiêu tiết kiệm với ví** — số đã để dành tự bằng số dư ví (ví dụ Quỹ khẩn cấp ↔ MBBank), không cần nạp/rút tay.
 - [x] **Giao diện hiện đại & màu chủ đạo** — phong cách kính mờ, 8 màu tuỳ chọn, theo chế độ sáng / tối.
 - [x] **Chuyển hạn mức trong tháng** — chuyển phần chưa tiêu từ danh mục này sang danh mục khác, chỉ cho tháng đang xem (không đổi ngân sách tổng và các tháng khác), có hoàn tác.
 

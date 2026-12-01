@@ -33,6 +33,8 @@ data class MoveDialog(
 
 data class GoalDetailUiState(
     val item: GoalWithSaved? = null,
+    /** Tên ví liên kết; khác null thì số đã để dành theo số dư ví, không nạp/rút tay. */
+    val linkedWallet: String? = null,
     val deposits: List<SavingsDeposit> = emptyList(),
     val dialog: MoveDialog? = null,
     val pendingDelete: SavingsDeposit? = null,
@@ -52,7 +54,11 @@ class GoalDetailViewModel(
         ui,
         repository.savingsGoal(goalId),
         repository.savingsDeposits(goalId),
-    ) { s, item, deposits -> s.copy(item = item, deposits = deposits, loading = false) }
+        repository.wallets,
+    ) { s, item, deposits, wallets ->
+        val linked = item?.let { linkedWalletNames(listOf(it), wallets)[it.goal.id] }
+        s.copy(item = item, linkedWallet = linked, deposits = deposits, loading = false)
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GoalDetailUiState())
 
     fun openDialog(withdraw: Boolean) = ui.update { it.copy(dialog = MoveDialog(withdraw)) }

@@ -113,6 +113,8 @@ data class SavingsGoal(
     val color: Long,
     /** Hạn hoàn thành, null nếu không đặt hạn. */
     val deadline: LocalDate? = null,
+    /** Ví liên kết: số đã để dành luôn bằng số dư ví này (bỏ qua nạp/rút tay). null = không liên kết. */
+    val walletId: Long? = null,
 )
 
 @Entity(

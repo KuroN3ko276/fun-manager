@@ -173,6 +173,13 @@ interface SavingsDao {
     @Query("SELECT * FROM savings_goals WHERE id = :id")
     suspend fun getGoal(id: Long): SavingsGoal?
 
+    @Query("SELECT * FROM savings_goals ORDER BY id")
+    suspend fun getGoals(): List<SavingsGoal>
+
+    /** Bỏ liên kết ví [walletId] khỏi mọi mục tiêu (khi ví bị xoá). */
+    @Query("UPDATE savings_goals SET walletId = NULL WHERE walletId = :walletId")
+    suspend fun unlinkWallet(walletId: Long)
+
     @Upsert
     suspend fun upsertGoal(goal: SavingsGoal)
 

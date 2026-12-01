@@ -28,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.funmanager.R
+import com.funmanager.data.Wallet
 import com.funmanager.ui.components.AmountField
 import com.funmanager.ui.components.CATEGORY_COLORS
 import com.funmanager.ui.components.CATEGORY_ICONS
@@ -86,6 +88,7 @@ fun EditGoalRoute(
         onDeadlineChange = viewModel::onDeadlineChange,
         onIconChange = viewModel::onIconChange,
         onColorChange = viewModel::onColorChange,
+        onWalletChange = viewModel::onWalletChange,
         onSave = viewModel::save,
         onDelete = viewModel::delete,
     )
@@ -101,6 +104,7 @@ fun EditGoalScreen(
     onDeadlineChange: (LocalDate?) -> Unit,
     onIconChange: (String) -> Unit,
     onColorChange: (Long) -> Unit,
+    onWalletChange: (Long?) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -159,6 +163,32 @@ fun EditGoalScreen(
                 if (state.deadline != null) {
                     IconButton(onClick = { onDeadlineChange(null) }) {
                         Icon(Icons.Filled.Close, stringResource(R.string.clear_deadline))
+                    }
+                }
+            }
+
+            if (state.wallets.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.goal_link_wallet), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.goal_link_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = state.walletId == null,
+                            onClick = { onWalletChange(null) },
+                            label = { Text(stringResource(R.string.goal_link_none)) },
+                        )
+                        state.wallets.forEach { wallet ->
+                            FilterChip(
+                                selected = wallet.id == state.walletId,
+                                onClick = { onWalletChange(wallet.id) },
+                                label = { Text(wallet.name) },
+                                leadingIcon = { IconBubble(iconFor(wallet.icon), Color(wallet.color), size = 20.dp) },
+                            )
+                        }
                     }
                 }
             }
@@ -240,13 +270,20 @@ fun EditGoalScreen(
 private fun EditGoalPreview() {
     FunManagerTheme {
         EditGoalScreen(
-            state = EditGoalUiState(name = "Mua xe máy", targetText = "40.000.000", deadline = LocalDate.of(2027, 6, 30)),
+            state = EditGoalUiState(
+                name = "Quỹ khẩn cấp",
+                targetText = "30.000.000",
+                deadline = LocalDate.of(2027, 6, 30),
+                walletId = 2,
+                wallets = listOf(Wallet(1, "Tiền mặt", "cash", 0xFF66BB6A), Wallet(2, "MBbank", "bank", 0xFF42A5F5)),
+            ),
             onBack = {},
             onNameChange = {},
             onTargetChange = {},
             onDeadlineChange = {},
             onIconChange = {},
             onColorChange = {},
+            onWalletChange = {},
             onSave = {},
             onDelete = {},
         )

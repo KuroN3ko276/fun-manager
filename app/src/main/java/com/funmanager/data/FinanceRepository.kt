@@ -10,12 +10,14 @@ import com.funmanager.domain.MonthSnapshot
 import com.funmanager.domain.ReallocationError
 import com.funmanager.domain.SUGGESTION_MONTHS
 import com.funmanager.domain.applyAdjustments
+import com.funmanager.domain.applyLinkedWallets
 import com.funmanager.domain.budgetChange
 import com.funmanager.domain.dailyAllowance
 import com.funmanager.domain.effectiveBudgets
 import com.funmanager.domain.maxReallocatable
 import com.funmanager.domain.suggestBudgets
 import com.funmanager.domain.validateReallocation
+import com.funmanager.domain.walletBalances
 import com.funmanager.domain.WidgetCategoryLine
 import com.funmanager.domain.widgetCategoryLines
 import com.funmanager.domain.dueOccurrences
@@ -158,11 +160,18 @@ class FinanceRepository(private val db: AppDatabase, val cycle: StateFlow<Billin
         }
     }
 
-    val savingsGoals: Flow<List<GoalWithSaved>> = db.savingsDao().observeGoals()
+    /** Mục tiêu tiết kiệm; mục tiêu liên kết ví lấy số dư ví (tính tới [today]) làm số đã để dành. */
+    fun savingsGoals(today: LocalDate = LocalDate.now()): Flow<List<GoalWithSaved>> =
+        combine(db.savingsDao().observeGoals(), walletBalancesAt(today), ::applyLinkedWallets)
 
-    fun savingsGoal(id: Long): Flow<GoalWithSaved?> = db.savingsDao().observeGoal(id)
+    fun savingsGoal(id: Long, today: LocalDate = LocalDate.now()): Flow<GoalWithSaved?> =
+        combine(db.savingsDao().observeGoal(id), walletBalancesAt(today)) { item, balances ->
+            item?.let { applyLinkedWallets(listOf(it), balances).single() }
+        }
 
     suspend fun getSavingsGoal(id: Long): SavingsGoal? = db.savingsDao().getGoal(id)
+
+    suspend fun allSavingsGoals(): List<SavingsGoal> = db.savingsDao().getGoals()
 
     suspend fun saveSavingsGoal(goal: SavingsGoal) = db.savingsDao().upsertGoal(goal)
 
@@ -193,6 +202,12 @@ class FinanceRepository(private val db: AppDatabase, val cycle: StateFlow<Billin
 
     val transfers: Flow<List<Transfer>> = db.walletDao().observeTransfers()
 
+    /** Số dư từng ví tính tới hết ngày [today] (theo id ví). */
+    fun walletBalancesAt(today: LocalDate): Flow<Map<Long, Long>> =
+        combine(wallets, walletNets(today), transfers) { wallets, nets, transfers ->
+            walletBalances(wallets, nets, transfers, today)
+        }
+
     suspend fun saveWallet(wallet: Wallet) = db.walletDao().upsert(wallet)
 
     suspend fun walletUsage(id: Long): Int = db.walletDao().usage(id)
@@ -209,6 +224,8 @@ class FinanceRepository(private val db: AppDatabase, val cycle: StateFlow<Billin
         dao.moveTransfersTo(wallet.id, replacementId)
         dao.deleteSelfTransfers()
         dao.addToInitialBalance(replacementId, wallet.initialBalance)
+        // Ví thay thế có thể chứa tiền khác, nên không chuyển liên kết mục tiêu sang đó.
+        db.savingsDao().unlinkWallet(wallet.id)
         dao.delete(wallet.id)
     }
 

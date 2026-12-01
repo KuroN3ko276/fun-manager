@@ -192,6 +192,11 @@
 
     <string name="budget_carry_over_note">Hạn mức đặt ở một tháng sẽ được giữ cho các tháng sau, cho tới khi bạn sửa. Số đã chi tính lại từ 0 mỗi tháng.</string>
     <string name="budget_since">Từ %1$s</string>
+    <string name="goal_link_wallet">Liên kết ví</string>
+    <string name="goal_link_note">Số đã để dành sẽ luôn bằng số dư của ví này, không cần nạp/rút tay.</string>
+    <string name="goal_link_none">Không liên kết</string>
+    <string name="goal_linked_wallet">Theo số dư ví %1$s</string>
+    <string name="goal_linked_detail">Quỹ tự cập nhật theo số dư ví %1$s. Muốn nạp hay rút, hãy ghi thu/chi hoặc chuyển tiền vào ví đó.</string>
     <string name="cycle_start_day">Mỗi tháng bắt đầu từ ngày %1$d</string>
     <string name="cycle_change">Đổi</string>
     <string name="cycle_dialog_title">Ngày bắt đầu tháng</string>

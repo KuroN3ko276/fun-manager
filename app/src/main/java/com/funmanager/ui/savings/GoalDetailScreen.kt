@@ -127,7 +127,17 @@ fun GoalDetailScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { GoalCard(item) }
+            item { GoalCard(item, linkedWallet = state.linkedWallet) }
+            if (state.linkedWallet != null) {
+                item {
+                    Text(
+                        stringResource(R.string.goal_linked_detail, state.linkedWallet),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                return@LazyColumn
+            }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = onDeposit, modifier = Modifier.weight(1f)) {
@@ -234,6 +244,25 @@ private fun GoalDetailPreview() {
                     SavingsDeposit(2, 1, -500_000, day, "Sửa xe"),
                     SavingsDeposit(1, 1, 13_000_000, day.minusDays(20), "Lương tháng 10"),
                 ),
+                loading = false,
+            ),
+            onBack = {},
+            onEdit = {},
+            onDeposit = {},
+            onWithdraw = {},
+            onDepositClick = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun GoalDetailLinkedPreview() {
+    FunManagerTheme {
+        GoalDetailScreen(
+            state = GoalDetailUiState(
+                item = GoalWithSaved(SavingsGoal(1, "Quỹ khẩn cấp", 30_000_000, "savings", 0xFF66BB6A, walletId = 2), 18_200_000),
+                linkedWallet = "MBbank",
                 loading = false,
             ),
             onBack = {},
