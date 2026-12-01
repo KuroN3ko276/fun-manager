@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.funmanager.data.Budget
 import com.funmanager.data.BudgetAdjustment
 import com.funmanager.data.FinanceRepository
+import com.funmanager.domain.BillingCycle
 import com.funmanager.domain.BudgetOverview
 import com.funmanager.domain.BudgetSuggestion
 import com.funmanager.domain.applyAdjustments
@@ -27,6 +28,7 @@ import java.time.YearMonth
 
 data class BudgetUiState(
     val month: YearMonth = YearMonth.now(),
+    val cycle: BillingCycle = BillingCycle.CALENDAR,
     val overview: BudgetOverview = BudgetOverview.EMPTY,
     val limits: Map<Long, Long> = emptyMap(),
     /** Tháng bắt đầu áp dụng của từng hạn mức (để hiện "từ tháng X"). */
@@ -45,19 +47,21 @@ data class BudgetUiState(
 class BudgetViewModel(
     private val repository: FinanceRepository,
     private val selectedMonth: MutableStateFlow<YearMonth>,
+    private val onCycleChange: (BillingCycle) -> Unit,
 ) : ViewModel() {
 
-    val state: StateFlow<BudgetUiState> = selectedMonth.flatMapLatest { month ->
+    val state: StateFlow<BudgetUiState> = combine(selectedMonth, repository.cycle, ::Pair).flatMapLatest { (month, cycle) ->
         combine(
-            repository.transactionsIn(month),
+            repository.transactionsIn(month, cycle),
             repository.baseBudgetsIn(month),
             repository.adjustmentsIn(month),
             repository.categories,
-            repository.budgetSuggestion(month),
+            repository.budgetSuggestion(month, cycle),
         ) { transactions, base, adjustments, categories, suggestion ->
             val budgets = applyAdjustments(base, adjustments, month)
             BudgetUiState(
                 month = month,
+                cycle = cycle,
                 overview = budgetOverview(summarize(transactions, categories), budgets, categories),
                 limits = budgets.associate { it.categoryId to it.limit },
                 since = budgets.associate { it.categoryId to it.month },
@@ -92,13 +96,18 @@ class BudgetViewModel(
         viewModelScope.launch { repository.reallocate(month, fromId, toId, amount) }
     }
 
+    /** Đổi ngày bắt đầu kỳ (1..[BillingCycle.MAX_START_DAY]) cho toàn app. */
+    fun setCycleStartDay(day: Int) {
+        onCycleChange(BillingCycle(day))
+    }
+
     fun undoAdjustment(id: Long) {
         viewModelScope.launch { repository.deleteAdjustment(id) }
     }
 
     companion object {
         val Factory = viewModelFactory {
-            initializer { BudgetViewModel(container.repository, container.selectedMonth) }
+            initializer { BudgetViewModel(container.repository, container.selectedMonth, container::setCycle) }
         }
     }
 }

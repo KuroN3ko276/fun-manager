@@ -12,6 +12,7 @@ import com.funmanager.data.FinanceRepository
 import com.funmanager.data.Transaction
 import com.funmanager.data.TransactionType
 import com.funmanager.data.Wallet
+import com.funmanager.domain.BillingCycle
 import com.funmanager.domain.groupDigits
 import com.funmanager.domain.parseVnd
 import com.funmanager.domain.suggestCategory
@@ -51,6 +52,7 @@ class EditTransactionViewModel(
     private val bank: BankManager,
     savedStateHandle: SavedStateHandle,
     selectedMonth: YearMonth,
+    cycle: BillingCycle,
 ) : ViewModel() {
 
     private val id: Long = savedStateHandle.get<Long>(ARG_ID) ?: NEW_ID
@@ -60,7 +62,7 @@ class EditTransactionViewModel(
     private var original: Transaction? = null
 
     private val _state = MutableStateFlow(
-        EditUiState(isNew = id == NEW_ID, date = defaultDate(selectedMonth)),
+        EditUiState(isNew = id == NEW_ID, date = defaultDate(selectedMonth, cycle)),
     )
     val state: StateFlow<EditUiState> = _state.asStateFlow()
 
@@ -170,9 +172,10 @@ class EditTransactionViewModel(
         const val ARG_PENDING_ID = "pendingId"
         const val NO_PENDING = -1L
 
-        private fun defaultDate(month: YearMonth): LocalDate {
+        /** Hôm nay nếu đang xem kỳ hiện tại, ngược lại là ngày đầu kỳ đang xem. */
+        private fun defaultDate(month: YearMonth, cycle: BillingCycle): LocalDate {
             val today = LocalDate.now()
-            return if (YearMonth.from(today) == month) today else month.atDay(1)
+            return if (cycle.periodOf(today) == month) today else cycle.start(month)
         }
 
         val Factory = viewModelFactory {
@@ -182,6 +185,7 @@ class EditTransactionViewModel(
                     container.bank,
                     createSavedStateHandle(),
                     container.selectedMonth.value,
+                    container.repository.cycle.value,
                 )
             }
         }

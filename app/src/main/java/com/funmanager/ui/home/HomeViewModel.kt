@@ -12,6 +12,7 @@ import com.funmanager.data.PendingBankTransaction
 import com.funmanager.data.RecurringRule
 import com.funmanager.data.Transaction
 import com.funmanager.data.Wallet
+import com.funmanager.domain.BillingCycle
 import com.funmanager.domain.BudgetOverview
 import com.funmanager.domain.DailyAllowance
 import com.funmanager.domain.MonthlySummary
@@ -34,6 +35,7 @@ import java.time.YearMonth
 
 data class HomeUiState(
     val month: YearMonth = YearMonth.now(),
+    val cycle: BillingCycle = BillingCycle.CALENDAR,
     val summary: MonthlySummary = MonthlySummary.EMPTY,
     val days: Map<LocalDate, List<TransactionItem>> = emptyMap(),
     val budget: BudgetOverview = BudgetOverview.EMPTY,
@@ -53,21 +55,22 @@ class HomeViewModel(
     private val selectedMonth: MutableStateFlow<YearMonth>,
 ) : ViewModel() {
 
-    val state: StateFlow<HomeUiState> = selectedMonth.flatMapLatest { month ->
+    val state: StateFlow<HomeUiState> = combine(selectedMonth, repository.cycle, ::Pair).flatMapLatest { (month, cycle) ->
         combine(
-            repository.transactionsIn(month),
+            repository.transactionsIn(month, cycle),
             repository.budgetsIn(month),
             repository.categories,
             repository.wallets,
             repository.recurringRules,
         ) { transactions, budgets, categories, wallets, rules ->
-            buildState(month, transactions, budgets, categories, wallets, rules)
+            buildState(month, cycle, transactions, budgets, categories, wallets, rules)
         }
     }.combine(repository.pendingBank) { state, pending -> state.copy(pendingBank = pending) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     private fun buildState(
         month: YearMonth,
+        cycle: BillingCycle,
         transactions: List<Transaction>,
         budgets: List<Budget>,
         categories: List<Category>,
@@ -79,9 +82,10 @@ class HomeViewModel(
         val summary = summarize(transactions, categories)
         return HomeUiState(
             month = month,
+            cycle = cycle,
             summary = summary,
             budget = budgetOverview(summary, budgets, categories),
-            allowance = if (month == YearMonth.from(today)) dailyAllowance(today, budgets, transactions, rules) else null,
+            allowance = if (month == cycle.periodOf(today)) dailyAllowance(today, budgets, transactions, rules, cycle) else null,
             days = transactions
                 .mapNotNull { t -> byId[t.categoryId]?.let { TransactionItem(t, it) } }
                 .groupBy { it.transaction.date },

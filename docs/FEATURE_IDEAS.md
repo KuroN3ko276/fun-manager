@@ -26,6 +26,7 @@
 ## Giúp quản lý chi tiêu tốt hơn
 
 - [x] **Hôm nay được tiêu** — (ngân sách còn lại − định kỳ sắp tới) / số ngày còn lại; hiện trên Home và widget.
+- [x] **Ngày bắt đầu tháng theo ngày lương** — chọn ngày 1–28; hạn mức, báo cáo, widget và "Hôm nay được tiêu" tính theo kỳ (ví dụ Tháng 11 = 10/11 → 9/12).
 - [ ] **Cảnh báo theo tốc độ** — báo sớm khi % đã chi vượt % thời gian đã qua của tháng.
 - [x] **Gợi ý ngân sách** — đề xuất hạn mức theo trung bình 3 tháng gần nhất của từng danh mục.
 - [ ] **Nhãn Cần / Muốn** — gắn cho khoản chi; báo cáo % chi "muốn", mẫu 50/30/20.

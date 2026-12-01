@@ -83,7 +83,7 @@ fun ReportScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { MonthSelector(state.month, onMonthChange) }
+            item { MonthSelector(state.month, onMonthChange, cycle = state.cycle) }
             item { TrendCard(state, onMonthChange) }
             item {
                 val types = listOf(TransactionType.EXPENSE to R.string.expense, TransactionType.INCOME to R.string.income)

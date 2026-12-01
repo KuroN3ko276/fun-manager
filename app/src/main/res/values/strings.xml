@@ -192,6 +192,10 @@
 
     <string name="budget_carry_over_note">Hạn mức đặt ở một tháng sẽ được giữ cho các tháng sau, cho tới khi bạn sửa. Số đã chi tính lại từ 0 mỗi tháng.</string>
     <string name="budget_since">Từ %1$s</string>
+    <string name="cycle_start_day">Mỗi tháng bắt đầu từ ngày %1$d</string>
+    <string name="cycle_change">Đổi</string>
+    <string name="cycle_dialog_title">Ngày bắt đầu tháng</string>
+    <string name="cycle_dialog_note">Chọn ngày nhận lương. Ví dụ chọn 10 thì Tháng 11 là từ 10/11 đến 9/12. Hạn mức, báo cáo, widget và \"Hôm nay được tiêu\" đều tính theo kỳ này.</string>
 
     <string name="upcoming_amount">Sắp tới: %1$s</string>
 

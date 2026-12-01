@@ -26,7 +26,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.time.YearMonth
 
 /**
  * Widget màn hình chính: tổng chi tháng (tuỳ chọn) và số tiền còn lại của các danh mục đã chọn.
@@ -76,7 +75,7 @@ class SummaryWidgetProvider : AppWidgetProvider() {
         private suspend fun render(context: Context, manager: AppWidgetManager, widgetId: Int) {
             val app = context.applicationContext as FunManagerApp
             val config = WidgetConfigStore(context).get(widgetId)
-            val data = app.container.repository.widgetData(YearMonth.now(), config.categoryIds)
+            val data = app.container.repository.widgetData(app.container.repository.currentMonth(), config.categoryIds)
             manager.updateAppWidget(widgetId, buildViews(context, widgetId, config, data))
         }
 

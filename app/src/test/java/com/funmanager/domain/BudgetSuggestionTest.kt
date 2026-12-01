@@ -71,4 +71,14 @@ class BudgetSuggestionTest {
         assertEquals(2_710_000L, reduceSuggestion(3_010_000, 10)) // 2.709.000 → 2.710.000
         assertEquals(3_010_000L, reduceSuggestion(3_010_000, 0))
     }
+
+    @Test
+    fun cycleGroupsTransactionsByPeriod() {
+        val cycle = BillingCycle(10)
+        // 5/11 thuộc kỳ Tháng 10; 12/11 thuộc kỳ Tháng 11 (là kỳ đang gợi ý, không tính).
+        val txs = listOf(spend(1_000_000, nov, day = 5), spend(9_000_000, nov, day = 12))
+        val s = suggestBudgets(txs, nov, cycle)!!
+        assertEquals(1, s.months)
+        assertEquals(1_000_000L, s.byCategory[food])
+    }
 }

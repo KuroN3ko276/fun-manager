@@ -73,4 +73,14 @@ class TransactionFilterTest {
         assertEquals(0, TransactionFilter(query = "x").activeCount)
         assertEquals(2, TransactionFilter(type = EXPENSE, minAmount = 1).activeCount)
     }
+
+    @Test
+    fun thisMonthAndLastThreeMonthsFollowBillingCycle() {
+        val cycle = BillingCycle(10)
+        val thisMonth = TransactionFilter(datePreset = DatePreset.THIS_MONTH)
+        assertEquals(LocalDate.of(2026, 11, 10) to LocalDate.of(2026, 12, 9), thisMonth.dateRange(today, cycle))
+        val last3 = TransactionFilter(datePreset = DatePreset.LAST_3_MONTHS)
+        assertEquals(LocalDate.of(2026, 9, 10) to LocalDate.of(2026, 12, 9), last3.dateRange(today, cycle))
+        assertEquals(listOf(1L, 3L), filterTransactions(all, cats, thisMonth, today, cycle).map { it.id })
+    }
 }

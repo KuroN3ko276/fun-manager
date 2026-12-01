@@ -5,7 +5,6 @@ import com.funmanager.data.Transaction
 import com.funmanager.data.TransactionType
 import java.text.Normalizer
 import java.time.LocalDate
-import java.time.YearMonth
 
 enum class DatePreset { THIS_MONTH, LAST_3_MONTHS, THIS_YEAR, ALL, CUSTOM }
 
@@ -37,10 +36,10 @@ data class TransactionFilter(
             minAmount != null || maxAmount != null,
         ).count { it }
 
-    /** Khoảng ngày thực tế theo [datePreset], tính từ [today]. */
-    fun dateRange(today: LocalDate): Pair<LocalDate?, LocalDate?> = when (datePreset) {
-        DatePreset.THIS_MONTH -> YearMonth.from(today).let { it.atDay(1) to it.atEndOfMonth() }
-        DatePreset.LAST_3_MONTHS -> YearMonth.from(today).let { it.minusMonths(2).atDay(1) to it.atEndOfMonth() }
+    /** Khoảng ngày thực tế theo [datePreset], tính từ [today]; "tháng" theo kỳ [cycle]. */
+    fun dateRange(today: LocalDate, cycle: BillingCycle = BillingCycle.CALENDAR): Pair<LocalDate?, LocalDate?> = when (datePreset) {
+        DatePreset.THIS_MONTH -> cycle.periodOf(today).let { cycle.start(it) to cycle.end(it) }
+        DatePreset.LAST_3_MONTHS -> cycle.periodOf(today).let { cycle.start(it.minusMonths(2)) to cycle.end(it) }
         DatePreset.THIS_YEAR -> LocalDate.of(today.year, 1, 1) to LocalDate.of(today.year, 12, 31)
         DatePreset.ALL -> null to null
         DatePreset.CUSTOM -> customFrom to customTo
@@ -62,9 +61,10 @@ fun filterTransactions(
     categories: Map<Long, Category>,
     filter: TransactionFilter,
     today: LocalDate,
+    cycle: BillingCycle = BillingCycle.CALENDAR,
 ): List<Transaction> {
     val words = normalizeForSearch(filter.query).split(Regex("\\s+")).filter { it.isNotEmpty() }
-    val (from, to) = filter.dateRange(today)
+    val (from, to) = filter.dateRange(today, cycle)
     return transactions.filter { t ->
         (filter.type == null || t.type == filter.type) &&
             (filter.categoryIds.isEmpty() || t.categoryId in filter.categoryIds) &&

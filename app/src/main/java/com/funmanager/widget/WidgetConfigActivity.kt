@@ -47,7 +47,6 @@ import com.funmanager.ui.components.CategoryIcon
 import com.funmanager.ui.components.GlassCard
 import com.funmanager.ui.theme.FunManagerTheme
 import kotlinx.coroutines.launch
-import java.time.YearMonth
 
 /** Chọn danh mục và tuỳ chọn hiển thị cho một widget; mở khi thêm widget hoặc bấm ⚙ trên widget. */
 class WidgetConfigActivity : ComponentActivity() {
@@ -79,7 +78,7 @@ class WidgetConfigActivity : ComponentActivity() {
                     val all = repository.allCategories().filter { it.type == TransactionType.EXPENSE }
                     categories = all
                     val start = initial.categoryIds
-                        ?: repository.widgetData(YearMonth.now(), null).lines.map { it.category.id }
+                        ?: repository.widgetData(repository.currentMonth(), null).lines.map { it.category.id }
                     selected.addAll(start.filter { id -> all.any { it.id == id } })
                 }
                 WidgetConfigScreen(

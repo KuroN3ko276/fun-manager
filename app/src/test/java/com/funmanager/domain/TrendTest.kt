@@ -48,4 +48,16 @@ class TrendTest {
         assertEquals(2_000_000L, averageExpense(totals))
         assertEquals(0L, averageExpense(emptyList()))
     }
+
+    @Test
+    fun totalsFollowBillingCycle() {
+        val cycle = BillingCycle(10)
+        val txs = listOf(
+            tx(100, EXPENSE, LocalDate.of(2026, 11, 9)),
+            tx(200, EXPENSE, LocalDate.of(2026, 11, 10)),
+            tx(300, EXPENSE, LocalDate.of(2026, 12, 9)),
+        )
+        val totals = monthlyTotals(txs, listOf(YearMonth.of(2026, 10), YearMonth.of(2026, 11)), cycle)
+        assertEquals(listOf(100L, 500L), totals.map { it.expense })
+    }
 }

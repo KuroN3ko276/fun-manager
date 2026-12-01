@@ -19,14 +19,18 @@ const val SUGGESTION_MONTHS = 3
 private const val ROUND_TO = 10_000L
 
 /**
- * Gợi ý hạn mức cho [month] từ chi tiêu của tối đa [SUGGESTION_MONTHS] tháng trọn vẹn liền trước.
+ * Gợi ý hạn mức cho [month] từ chi tiêu của tối đa [SUGGESTION_MONTHS] kỳ (theo [cycle]) trọn vẹn liền trước.
  * Chỉ chia cho số tháng có giao dịch (thu hoặc chi), để người mới dùng app không bị gợi ý quá thấp.
  * Làm tròn lên bội số 10.000 ₫. Trả về null nếu chưa có dữ liệu.
  */
-fun suggestBudgets(transactions: List<Transaction>, month: YearMonth): BudgetSuggestion? {
+fun suggestBudgets(
+    transactions: List<Transaction>,
+    month: YearMonth,
+    cycle: BillingCycle = BillingCycle.CALENDAR,
+): BudgetSuggestion? {
     val from = month.minusMonths(SUGGESTION_MONTHS.toLong())
-    val history = transactions.filter { YearMonth.from(it.date).let { m -> m >= from && m < month } }
-    val months = history.mapTo(HashSet()) { YearMonth.from(it.date) }.size
+    val history = transactions.filter { cycle.periodOf(it.date).let { m -> m >= from && m < month } }
+    val months = history.mapTo(HashSet()) { cycle.periodOf(it.date) }.size
     if (months == 0) return null
     val byCategory = history
         .filter { it.type == TransactionType.EXPENSE }

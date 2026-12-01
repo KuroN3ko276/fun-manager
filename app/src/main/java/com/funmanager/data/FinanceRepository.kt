@@ -1,6 +1,7 @@
 package com.funmanager.data
 
 import androidx.room.withTransaction
+import com.funmanager.domain.BillingCycle
 import com.funmanager.domain.BudgetChange
 import com.funmanager.domain.BudgetProgress
 import com.funmanager.domain.BudgetSuggestion
@@ -20,6 +21,7 @@ import com.funmanager.domain.widgetCategoryLines
 import com.funmanager.domain.dueOccurrences
 import com.funmanager.domain.resumeMonth
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -27,7 +29,8 @@ import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import java.time.YearMonth
 
-class FinanceRepository(private val db: AppDatabase) {
+/** [cycle]: kỳ thu chi hiện tại; các hàm nhận Flow lấy kỳ qua tham số để khớp với dữ liệu đang hiển thị. */
+class FinanceRepository(private val db: AppDatabase, val cycle: StateFlow<BillingCycle>) {
     private val recurringMutex = Mutex()
 
     val categories: Flow<List<Category>> = db.categoryDao().observeAll()
@@ -49,12 +52,15 @@ class FinanceRepository(private val db: AppDatabase) {
         db.categoryDao().delete(categoryId)
     }
 
-    fun transactionsIn(month: YearMonth): Flow<List<Transaction>> =
-        db.transactionDao().observeBetween(month.atDay(1), month.atEndOfMonth())
+    /** Kỳ chứa [today] theo [cycle] hiện tại. */
+    fun currentMonth(today: LocalDate = LocalDate.now()): YearMonth = cycle.value.periodOf(today)
 
-    /** Giao dịch từ đầu tháng [from] đến hết tháng [to]. */
-    fun transactionsBetween(from: YearMonth, to: YearMonth): Flow<List<Transaction>> =
-        db.transactionDao().observeBetween(from.atDay(1), to.atEndOfMonth())
+    fun transactionsIn(month: YearMonth, cycle: BillingCycle): Flow<List<Transaction>> =
+        db.transactionDao().observeBetween(cycle.start(month), cycle.end(month))
+
+    /** Giao dịch từ đầu kỳ [from] đến hết kỳ [to]. */
+    fun transactionsBetween(from: YearMonth, to: YearMonth, cycle: BillingCycle): Flow<List<Transaction>> =
+        db.transactionDao().observeBetween(cycle.start(from), cycle.end(to))
 
     val allTransactions: Flow<List<Transaction>> = db.transactionDao().observeAll()
 
@@ -73,9 +79,9 @@ class FinanceRepository(private val db: AppDatabase) {
         combine(baseBudgetsIn(month), adjustmentsIn(month)) { base, adj -> applyAdjustments(base, adj, month) }
 
     /** Hạn mức gợi ý cho [month] từ chi tiêu của các tháng trước. */
-    fun budgetSuggestion(month: YearMonth): Flow<BudgetSuggestion?> =
-        transactionsBetween(month.minusMonths(SUGGESTION_MONTHS.toLong()), month.minusMonths(1))
-            .map { suggestBudgets(it, month) }
+    fun budgetSuggestion(month: YearMonth, cycle: BillingCycle): Flow<BudgetSuggestion?> =
+        transactionsBetween(month.minusMonths(SUGGESTION_MONTHS.toLong()), month.minusMonths(1), cycle)
+            .map { suggestBudgets(it, month, cycle) }
 
     fun adjustmentsIn(month: YearMonth): Flow<List<BudgetAdjustment>> = db.budgetDao().observeAdjustments(month)
 
@@ -89,7 +95,8 @@ class FinanceRepository(private val db: AppDatabase) {
     suspend fun reallocate(month: YearMonth, fromId: Long, toId: Long, amount: Long): ReallocationError? =
         db.withTransaction {
             val limit = effectiveBudgetsAt(month).firstOrNull { it.categoryId == fromId }?.limit
-            val spent = db.transactionDao().expenseByCategory(month.atDay(1), month.atEndOfMonth())
+            val c = cycle.value
+            val spent = db.transactionDao().expenseByCategory(c.start(month), c.end(month))
                 .firstOrNull { it.categoryId == fromId }?.total ?: 0L
             val max = maxReallocatable(limit?.let { BudgetProgress(spent, it) })
             validateReallocation(fromId, toId, amount, max).also { error ->
@@ -170,8 +177,8 @@ class FinanceRepository(private val db: AppDatabase) {
 
     /** Số liệu tóm tắt của [month] cho widget. */
     suspend fun monthSnapshot(month: YearMonth): MonthSnapshot {
-        val start = month.atDay(1)
-        val end = month.atEndOfMonth()
+        val start = cycle.value.start(month)
+        val end = cycle.value.end(month)
         return MonthSnapshot(
             month = month,
             income = db.transactionDao().sumBetween(TransactionType.INCOME, start, end),
@@ -212,26 +219,28 @@ class FinanceRepository(private val db: AppDatabase) {
     /** Giao dịch (thu và chi) ghi vào ngày [date]. */
     suspend fun transactionsOn(date: LocalDate): List<Transaction> = db.transactionDao().getBetween(date, date)
 
-    /** Số được tiêu mỗi ngày của tháng chứa [today] (null nếu chưa đặt ngân sách); dùng cho widget và nhắc nhở. */
+    /** Số được tiêu mỗi ngày của kỳ chứa [today] (null nếu chưa đặt ngân sách); dùng cho widget và nhắc nhở. */
     suspend fun dailyAllowance(today: LocalDate = LocalDate.now()): DailyAllowance? {
-        val month = YearMonth.from(today)
+        val c = cycle.value
+        val month = c.periodOf(today)
         return dailyAllowance(
             today = today,
             budgets = effectiveBudgetsAt(month),
-            transactions = db.transactionDao().getBetween(month.atDay(1), month.atEndOfMonth()),
+            transactions = db.transactionDao().getBetween(c.start(month), c.end(month)),
             recurring = db.recurringDao().getActive(),
+            cycle = c,
         )
     }
 
     /** Dữ liệu widget: tổng tháng + các dòng danh mục đã chọn (null = mặc định). */
     suspend fun widgetData(month: YearMonth, selectedIds: List<Long>?): WidgetData {
         val budgets = effectiveBudgetsAt(month)
-        val spent = db.transactionDao().expenseByCategory(month.atDay(1), month.atEndOfMonth())
+        val spent = db.transactionDao().expenseByCategory(cycle.value.start(month), cycle.value.end(month))
             .associate { it.categoryId to it.total }
         return WidgetData(
             snapshot = monthSnapshot(month),
             lines = widgetCategoryLines(selectedIds, db.categoryDao().getAll(), spent, budgets),
-            allowance = if (month == YearMonth.now()) dailyAllowance() else null,
+            allowance = if (month == currentMonth()) dailyAllowance() else null,
         )
     }
 

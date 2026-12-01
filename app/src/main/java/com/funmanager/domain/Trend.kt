@@ -12,9 +12,13 @@ data class MonthTotals(val month: YearMonth, val income: Long, val expense: Long
 fun monthsEndingAt(end: YearMonth, count: Int): List<YearMonth> =
     (count - 1 downTo 0).map { end.minusMonths(it.toLong()) }
 
-/** Tổng thu/chi cho từng tháng trong [months]; tháng không có giao dịch có giá trị 0. */
-fun monthlyTotals(transactions: List<Transaction>, months: List<YearMonth>): List<MonthTotals> {
-    val byMonth = transactions.groupBy { YearMonth.from(it.date) }
+/** Tổng thu/chi cho từng tháng (kỳ theo [cycle]) trong [months]; tháng không có giao dịch có giá trị 0. */
+fun monthlyTotals(
+    transactions: List<Transaction>,
+    months: List<YearMonth>,
+    cycle: BillingCycle = BillingCycle.CALENDAR,
+): List<MonthTotals> {
+    val byMonth = transactions.groupBy { cycle.periodOf(it.date) }
     return months.map { month ->
         val items = byMonth[month].orEmpty()
         MonthTotals(

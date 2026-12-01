@@ -16,7 +16,6 @@ import com.funmanager.ui.FunManagerNavHost
 import com.funmanager.ui.components.AppBackground
 import com.funmanager.ui.lock.LockScreen
 import com.funmanager.ui.theme.FunManagerTheme
-import java.time.YearMonth
 
 class MainActivity : ComponentActivity() {
 
@@ -100,7 +99,7 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         if (intent?.getBooleanExtra(EXTRA_ADD_TRANSACTION, false) == true) {
             // Thêm nhanh từ widget luôn ghi vào tháng hiện tại.
-            container.selectedMonth.value = YearMonth.now()
+            container.selectedMonth.value = container.repository.currentMonth()
             addRequested.value = true
         }
         val pendingId = intent?.getLongExtra(EXTRA_PENDING_BANK_ID, NO_PENDING) ?: NO_PENDING

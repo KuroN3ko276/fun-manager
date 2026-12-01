@@ -53,10 +53,10 @@ class SearchViewModel(repository: FinanceRepository) : ViewModel() {
         showFilters,
         repository.allTransactions,
         repository.categories,
-        repository.wallets,
-    ) { input, show, transactions, categories, wallets ->
+        combine(repository.wallets, repository.cycle, ::Pair),
+    ) { input, show, transactions, categories, (wallets, cycle) ->
         val byId = categories.associateBy { it.id }
-        val matched = filterTransactions(transactions, byId, input.filter, LocalDate.now())
+        val matched = filterTransactions(transactions, byId, input.filter, LocalDate.now(), cycle)
         SearchUiState(
             input = input,
             categories = categories,

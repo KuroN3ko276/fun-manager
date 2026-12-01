@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
@@ -70,6 +71,7 @@ import com.funmanager.data.BudgetAdjustment
 import com.funmanager.data.Category
 import com.funmanager.data.Transaction
 import com.funmanager.data.TransactionType
+import com.funmanager.domain.BillingCycle
 import com.funmanager.domain.BudgetLevel
 import com.funmanager.domain.BudgetProgress
 import com.funmanager.domain.BudgetSuggestion
@@ -88,6 +90,7 @@ import com.funmanager.domain.validateReallocation
 import com.funmanager.ui.components.BudgetBar
 import com.funmanager.ui.components.CategoryIcon
 import com.funmanager.ui.components.CategoryPicker
+import com.funmanager.ui.components.DayOfMonthPicker
 import com.funmanager.ui.components.GlassCard
 import com.funmanager.ui.components.HeroCard
 import com.funmanager.ui.components.MoneyText
@@ -103,7 +106,15 @@ import kotlin.math.roundToInt
 @Composable
 fun BudgetRoute(viewModel: BudgetViewModel = viewModel(factory = BudgetViewModel.Factory)) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    BudgetScreen(state, viewModel::onMonthChange, viewModel::setLimit, viewModel::reallocate, viewModel::undoAdjustment, viewModel::applyLimits)
+    BudgetScreen(
+        state,
+        viewModel::onMonthChange,
+        viewModel::setLimit,
+        viewModel::reallocate,
+        viewModel::undoAdjustment,
+        viewModel::applyLimits,
+        viewModel::setCycleStartDay,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -115,10 +126,12 @@ fun BudgetScreen(
     onReallocate: (fromId: Long, toId: Long, amountText: String) -> Unit,
     onUndoAdjustment: (id: Long) -> Unit,
     onApplyLimits: (Map<Long, Long>) -> Unit,
+    onSetCycleStartDay: (Int) -> Unit,
 ) {
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
     var reallocating by rememberSaveable { mutableStateOf(false) }
     var suggesting by rememberSaveable { mutableStateOf(false) }
+    var choosingCycle by rememberSaveable { mutableStateOf(false) }
     val canReallocate = state.overview.categories.any { maxReallocatable(it.progress) > 0 }
 
     Scaffold(
@@ -130,7 +143,7 @@ fun BudgetScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { MonthSelector(state.month, onMonthChange) }
+            item { MonthSelector(state.month, onMonthChange, cycle = state.cycle) }
             item { TotalBudgetCard(state, onClick = { editing = Budget.TOTAL_CATEGORY_ID }) }
             item {
                 Text(
@@ -139,6 +152,7 @@ fun BudgetScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            item { CycleRow(state.cycle, onClick = { choosingCycle = true }) }
             state.suggestion?.let { suggestion ->
                 item {
                     OutlinedButton(onClick = { suggesting = true }, modifier = Modifier.fillMaxWidth()) {
@@ -208,6 +222,17 @@ fun BudgetScreen(
             onApply = { limits ->
                 onApplyLimits(limits)
                 suggesting = false
+            },
+        )
+    }
+
+    if (choosingCycle) {
+        CycleDialog(
+            initial = state.cycle.startDay,
+            onDismiss = { choosingCycle = false },
+            onSave = { day ->
+                onSetCycleStartDay(day)
+                choosingCycle = false
             },
         )
     }
@@ -623,6 +648,52 @@ private fun LabeledAmount(label: String, amount: Long, color: Color, modifier: M
     }
 }
 
+/** Dòng "Mỗi tháng bắt đầu từ ngày N  [Đổi]". */
+@Composable
+private fun CycleRow(cycle: BillingCycle, onClick: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            Icons.Filled.Event,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            stringResource(R.string.cycle_start_day, cycle.startDay),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onClick) { Text(stringResource(R.string.cycle_change)) }
+    }
+}
+
+/** Chọn ngày bắt đầu kỳ (1..28) cho toàn app. */
+@Composable
+private fun CycleDialog(initial: Int, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
+    var day by rememberSaveable { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Filled.Event, contentDescription = null) },
+        title = { Text(stringResource(R.string.cycle_dialog_title)) },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    stringResource(R.string.cycle_dialog_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                DayOfMonthPicker(day, onSelect = { day = it }, maxDay = BillingCycle.MAX_START_DAY)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(day) }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
 @Composable
 private fun LimitDialog(
     title: String,
@@ -698,6 +769,7 @@ private fun BudgetScreenPreview() {
         BudgetScreen(
             BudgetUiState(
                 month = month,
+                cycle = BillingCycle(10),
                 overview = budgetOverview(summarize(txs, cats), budgets, cats),
                 limits = budgets.associate { it.categoryId to it.limit },
             ),
@@ -706,6 +778,7 @@ private fun BudgetScreenPreview() {
             onReallocate = { _, _, _ -> },
             onUndoAdjustment = {},
             onApplyLimits = {},
+            onSetCycleStartDay = {},
         )
     }
 }
@@ -736,8 +809,15 @@ private fun BudgetScreenReallocatedPreview() {
             onReallocate = { _, _, _ -> },
             onUndoAdjustment = {},
             onApplyLimits = {},
+            onSetCycleStartDay = {},
         )
     }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun CycleDialogPreview() {
+    FunManagerTheme { CycleDialog(initial = 10, onDismiss = {}, onSave = {}) }
 }
 
 @Preview(showBackground = true)

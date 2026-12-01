@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.funmanager.data.FinanceRepository
 import com.funmanager.data.Transaction
 import com.funmanager.data.TransactionType
+import com.funmanager.domain.BillingCycle
 import com.funmanager.domain.MonthTotals
 import com.funmanager.domain.MonthlySummary
 import com.funmanager.domain.averageExpense
@@ -27,6 +28,7 @@ import java.time.YearMonth
 
 data class ReportUiState(
     val month: YearMonth = YearMonth.now(),
+    val cycle: BillingCycle = BillingCycle.CALENDAR,
     val type: TransactionType = TransactionType.EXPENSE,
     val summary: MonthlySummary = MonthlySummary.EMPTY,
     val previous: MonthlySummary = MonthlySummary.EMPTY,
@@ -50,14 +52,15 @@ class ReportViewModel(
 
     private val type = MutableStateFlow(TransactionType.EXPENSE)
 
-    private val data = selectedMonth.flatMapLatest { month ->
+    private val data = combine(selectedMonth, repository.cycle, ::Pair).flatMapLatest { (month, cycle) ->
         val months = monthsEndingAt(month, TREND_MONTHS)
-        repository.transactionsBetween(months.first(), month).map { transactions ->
+        repository.transactionsBetween(months.first(), month, cycle).map { transactions ->
             MonthData(
                 month = month,
-                current = transactions.filter { YearMonth.from(it.date) == month },
-                previous = transactions.filter { YearMonth.from(it.date) == month.minusMonths(1) },
-                trend = monthlyTotals(transactions, months),
+                cycle = cycle,
+                current = transactions.filter { cycle.periodOf(it.date) == month },
+                previous = transactions.filter { cycle.periodOf(it.date) == month.minusMonths(1) },
+                trend = monthlyTotals(transactions, months, cycle),
             )
         }
     }
@@ -65,6 +68,7 @@ class ReportViewModel(
     val state: StateFlow<ReportUiState> = combine(data, repository.categories, type) { d, categories, type ->
         ReportUiState(
             month = d.month,
+            cycle = d.cycle,
             type = type,
             summary = summarize(d.current, categories),
             previous = summarize(d.previous, categories),
@@ -82,6 +86,7 @@ class ReportViewModel(
 
     private data class MonthData(
         val month: YearMonth,
+        val cycle: BillingCycle,
         val current: List<Transaction>,
         val previous: List<Transaction>,
         val trend: List<MonthTotals>,

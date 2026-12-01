@@ -115,4 +115,29 @@ class DailyAllowanceTest {
     fun nullWithoutAnyBudget() {
         assertNull(dailyAllowance(today, emptyList(), listOf(spend(100_000, 5)), emptyList()))
     }
+
+    @Test
+    fun cycleCountsDaysUntilEndOfPeriodAndOnlyItsExpenses() {
+        val cycle = BillingCycle(10)
+        val today = LocalDate.of(2026, 11, 30) // kỳ 10/11 → 9/12: còn 10 ngày kể cả hôm nay
+        val txs = listOf(
+            spend(1_000_000, 15),
+            Transaction(amount = 2_000_000, type = TransactionType.EXPENSE, categoryId = food, date = LocalDate.of(2026, 11, 5)), // kỳ trước
+        )
+        val result = dailyAllowance(today, listOf(total), txs, emptyList(), cycle)!!
+        assertEquals(10, result.daysLeft)
+        assertEquals(500_000L, result.perDay)
+    }
+
+    @Test
+    fun cycleReservesRecurringFallingInsideThePeriodEvenNextCalendarMonth() {
+        val cycle = BillingCycle(10)
+        val today = LocalDate.of(2026, 11, 30)
+        val rules = listOf(
+            rule(1_000_000, day = 5, next = nov.plusMonths(1)), // 5/12: trong kỳ
+            rule(300_000, day = 15, next = nov.plusMonths(1)), // 15/12: kỳ sau
+        )
+        val result = dailyAllowance(today, listOf(total), emptyList(), rules, cycle)!!
+        assertEquals(1_000_000L, result.upcomingRecurring)
+    }
 }

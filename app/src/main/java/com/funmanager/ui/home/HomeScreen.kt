@@ -202,7 +202,7 @@ fun HomeScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { MonthSelector(state.month, onMonthChange) }
+            item { MonthSelector(state.month, onMonthChange, cycle = state.cycle) }
             item { SummaryCard(state) }
             state.allowance?.let { allowance ->
                 item { AllowanceCard(allowance, onClick = onOpenBudget) }

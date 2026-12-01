@@ -26,11 +26,11 @@ import androidx.compose.ui.unit.dp
 
 private const val COLUMNS = 7
 
-/** Lưới chọn ngày 1..31 trong tháng, chạm một lần để chọn. */
+/** Lưới chọn ngày 1..[maxDay] trong tháng, chạm một lần để chọn. */
 @Composable
-fun DayOfMonthPicker(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun DayOfMonthPicker(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, maxDay: Int = 31) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        (1..31).chunked(COLUMNS).forEach { week ->
+        (1..maxDay).chunked(COLUMNS).forEach { week ->
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 week.forEach { day ->
                     val isSelected = day == selected

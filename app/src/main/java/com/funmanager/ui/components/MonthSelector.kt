@@ -1,5 +1,6 @@
 package com.funmanager.ui.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,27 +20,37 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.funmanager.R
+import com.funmanager.domain.BillingCycle
 import java.time.YearMonth
 
-/** Viên kính chọn tháng: ‹ Tháng 11/2026 ›. */
+/** Viên kính chọn tháng: ‹ Tháng 11/2026 ›; kỳ không theo lịch thì hiện thêm khoảng ngày bên dưới. */
 @Composable
 fun MonthSelector(
     month: YearMonth,
     onMonthChange: (YearMonth) -> Unit,
     modifier: Modifier = Modifier,
+    cycle: BillingCycle = BillingCycle.CALENDAR,
 ) {
     GlassCard(modifier.fillMaxWidth().padding(vertical = 4.dp), shape = RoundedCornerShape(50)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { onMonthChange(month.minusMonths(1)) }) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_month))
             }
-            Text(
-                month.label(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f),
-            )
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    month.label(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                )
+                if (!cycle.isCalendar) {
+                    Text(
+                        cycle.rangeLabel(month),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             IconButton(onClick = { onMonthChange(month.plusMonths(1)) }) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_month))
             }

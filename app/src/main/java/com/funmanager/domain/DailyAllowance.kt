@@ -5,7 +5,7 @@ import com.funmanager.data.RecurringRule
 import com.funmanager.data.Transaction
 import com.funmanager.data.TransactionType
 import java.time.LocalDate
-import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 
 /** Số được tiêu mỗi ngày để không vượt ngân sách tháng. */
 data class DailyAllowance(
@@ -28,7 +28,7 @@ data class DailyAllowance(
 }
 
 /**
- * Tính số được tiêu mỗi ngày cho tháng chứa [today].
+ * Tính số được tiêu mỗi ngày cho kỳ (theo [cycle]) chứa [today].
  *
  * [budgets] là hạn mức đang áp dụng của tháng, [transactions] là giao dịch của tháng.
  * Khoản chi ghi ngày tương lai và khoản định kỳ chưa tạo được trừ trước như tiền đã cam kết.
@@ -39,8 +39,9 @@ fun dailyAllowance(
     budgets: List<Budget>,
     transactions: List<Transaction>,
     recurring: List<RecurringRule>,
+    cycle: BillingCycle = BillingCycle.CALENDAR,
 ): DailyAllowance? {
-    val month = YearMonth.from(today)
+    val period = cycle.range(cycle.periodOf(today))
     val total = budgets.firstOrNull { it.categoryId == Budget.TOTAL_CATEGORY_ID }?.limit
     val categoryLimits = budgets.filter { it.categoryId != Budget.TOTAL_CATEGORY_ID }
     // Không có ngân sách tổng: chỉ tính các danh mục đã đặt hạn mức.
@@ -57,16 +58,16 @@ fun dailyAllowance(
     }
 
     val expenses = transactions.filter {
-        it.type == TransactionType.EXPENSE && YearMonth.from(it.date) == month && counts(it.categoryId)
+        it.type == TransactionType.EXPENSE && it.date in period && counts(it.categoryId)
     }
     val spentBefore = expenses.filter { it.date < today }.sumOf { it.amount }
     val spentToday = expenses.filter { it.date == today }.sumOf { it.amount }
     val reserved = expenses.filter { it.date > today }.sumOf { it.amount }
     val upcoming = recurring
-        .filter { it.active && it.type == TransactionType.EXPENSE && it.nextMonth == month && counts(it.categoryId) }
-        .sumOf { it.amount }
+        .filter { it.active && it.type == TransactionType.EXPENSE && counts(it.categoryId) }
+        .sumOf { it.amount * pendingOccurrences(it, period) }
 
-    val daysLeft = month.lengthOfMonth() - today.dayOfMonth + 1
+    val daysLeft = (ChronoUnit.DAYS.between(today, period.endInclusive) + 1).toInt()
     val pool = budget - spentBefore - reserved - upcoming
     val tomorrowPool = pool - spentToday
     return DailyAllowance(
@@ -78,6 +79,18 @@ fun dailyAllowance(
         tomorrowPerDay = if (daysLeft > 1) roundDownThousand(tomorrowPool / (daysLeft - 1)) else null,
         overBy = (-tomorrowPool).coerceAtLeast(0),
     )
+}
+
+/** Số lần phát sinh chưa tạo (từ [RecurringRule.nextMonth]) rơi vào [period]. */
+private fun pendingOccurrences(rule: RecurringRule, period: ClosedRange<LocalDate>): Int {
+    var month = rule.nextMonth
+    var count = 0
+    while (true) {
+        val date = occurrenceDate(month, rule.dayOfMonth)
+        if (date > period.endInclusive) return count
+        if (date >= period.start) count++
+        month = month.plusMonths(1)
+    }
 }
 
 /** Làm tròn xuống bội số 1.000 ₫ cho số dương (để con số dễ nhớ và không vượt). */
