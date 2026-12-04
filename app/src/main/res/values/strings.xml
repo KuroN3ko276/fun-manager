@@ -25,8 +25,6 @@
     <string name="back">Quay lại</string>
     <string name="ok">OK</string>
     <string name="cancel">Huỷ</string>
-    <string name="delete_confirm_title">Xoá giao dịch?</string>
-    <string name="delete_confirm_message">Giao dịch này sẽ bị xoá vĩnh viễn.</string>
 
     <string name="total_expense">Tổng chi</string>
     <string name="total_income">Tổng thu</string>
@@ -245,6 +243,8 @@
     <string name="allowance_reserved">đã để dành %1$s cho định kỳ</string>
     <string name="widget_today_left">Hôm nay còn được tiêu %1$s</string>
     <string name="widget_today_over">Hôm nay đã tiêu quá %1$s</string>
+    <string name="widget_today_label">Hôm nay còn tiêu được</string>
+    <string name="widget_today_over_label">Hôm nay đã tiêu quá</string>
 
     <string name="reminder">Nhắc nhở</string>
     <string name="reminder_enable">Nhắc ghi chi tiêu buổi tối</string>
@@ -292,4 +292,78 @@
     <string name="bank_notify_public">Có giao dịch ngân hàng mới</string>
     <string name="bank_pending_title">Chờ phân loại (%1$d)</string>
     <string name="bank_pending_dismiss">Bỏ qua giao dịch này</string>
+    <!-- Tên biểu tượng / màu cho trình đọc màn hình -->
+    <string name="icon_food">Ăn uống</string>
+    <string name="icon_cafe">Cà phê</string>
+    <string name="icon_transport">Xe cộ</string>
+    <string name="icon_fuel">Xăng</string>
+    <string name="icon_travel">Du lịch</string>
+    <string name="icon_home">Nhà</string>
+    <string name="icon_bill">Hoá đơn</string>
+    <string name="icon_electric">Điện</string>
+    <string name="icon_water">Nước</string>
+    <string name="icon_internet">Internet</string>
+    <string name="icon_phone">Điện thoại</string>
+    <string name="icon_shopping">Mua sắm</string>
+    <string name="icon_clothes">Quần áo</string>
+    <string name="icon_entertainment">Giải trí</string>
+    <string name="icon_game">Trò chơi</string>
+    <string name="icon_sport">Thể thao</string>
+    <string name="icon_health">Sức khoẻ</string>
+    <string name="icon_beauty">Làm đẹp</string>
+    <string name="icon_education">Học tập</string>
+    <string name="icon_kids">Con cái</string>
+    <string name="icon_pets">Thú cưng</string>
+    <string name="icon_gift">Quà tặng</string>
+    <string name="icon_salary">Lương</string>
+    <string name="icon_work">Công việc</string>
+    <string name="icon_bonus">Thưởng</string>
+    <string name="icon_invest">Đầu tư</string>
+    <string name="icon_savings">Tiết kiệm</string>
+    <string name="icon_other">Khác</string>
+    <string name="icon_cash">Tiền mặt</string>
+    <string name="icon_wallet">Ví</string>
+    <string name="icon_bank">Ngân hàng</string>
+    <string name="icon_card">Thẻ</string>
+    <string name="icon_ewallet">Ví điện tử</string>
+    <string name="color_red">Đỏ</string>
+    <string name="color_pink">Hồng</string>
+    <string name="color_purple">Tím</string>
+    <string name="color_deep_purple">Tím đậm</string>
+    <string name="color_indigo">Chàm</string>
+    <string name="color_blue">Xanh dương</string>
+    <string name="color_cyan">Xanh lơ</string>
+    <string name="color_teal">Xanh mòng két</string>
+    <string name="color_green">Xanh lá</string>
+    <string name="color_light_green">Xanh nõn chuối</string>
+    <string name="color_yellow">Vàng</string>
+    <string name="color_orange">Cam</string>
+    <string name="color_deep_orange">Cam đậm</string>
+    <string name="color_brown">Nâu</string>
+    <string name="color_blue_grey">Xám xanh</string>
+    <string name="color_n">Màu %1$d</string>
+
+    <!-- Hoàn tác, rời form chưa lưu -->
+    <string name="undo">Hoàn tác</string>
+    <string name="view">Xem</string>
+    <string name="deleted_transaction">Đã xoá %1$s</string>
+    <string name="deleted_transfer">Đã xoá lần chuyển %1$s</string>
+    <string name="deleted_deposit">Đã xoá khoản %1$s</string>
+    <string name="bank_dismissed">Đã bỏ qua %1$s</string>
+    <string name="saved_to_month">Đã ghi vào %1$s</string>
+    <string name="save_failed">Chưa lưu được, hãy thử lại</string>
+    <string name="discard_title">Bỏ thay đổi?</string>
+    <string name="discard_message">Những gì bạn vừa nhập sẽ không được lưu.</string>
+    <string name="discard">Bỏ</string>
+    <string name="keep_editing">Tiếp tục sửa</string>
+
+    <!-- Form giao dịch -->
+    <string name="date_value">Ngày: %1$s</string>
+    <string name="pick_date">Chọn ngày</string>
+    <string name="pick_range">Chọn khoảng</string>
+    <string name="category_suggested">%1$s · gợi ý</string>
+    <string name="classify_bank_title">Phân loại giao dịch ngân hàng</string>
+    <string name="bank_source">Từ thông báo VietinBank ngày %1$s</string>
+    <string name="bank_source_wallet">Ghi vào ví: %1$s</string>
+    <string name="bank_pending_gone">Giao dịch này đã được phân loại hoặc bỏ qua</string>
 </resources>

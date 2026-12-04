@@ -41,7 +41,14 @@ data class EditRecurringUiState(
     val walletId: Long = Wallet.DEFAULT_ID,
     val showErrors: Boolean = false,
     val done: Boolean = false,
+    /** Giá trị form ngay sau khi nạp xong; null khi đang nạp. */
+    val loaded: List<Any?>? = null,
 ) {
+    val form: List<Any?> get() = listOf(type, amountText, categoryId, dayOfMonth, note, active, walletId)
+
+    /** Người dùng đã sửa gì đó so với lúc mở form. */
+    val hasChanges: Boolean get() = loaded != null && form != loaded
+
     val categories: List<Category> get() = allCategories.filter { it.type == type }
     val amount: Long? get() = parseVnd(amountText)?.takeIf { it > 0 }
     val amountError: Boolean get() = showErrors && amount == null
@@ -90,7 +97,7 @@ class EditRecurringViewModel(
                         active = existing.active,
                         savedNextMonth = existing.nextMonth,
                     )
-                }
+                }.let { it.copy(loaded = it.form) }
             }
         }
     }

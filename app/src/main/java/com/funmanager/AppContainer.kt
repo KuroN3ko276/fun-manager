@@ -10,6 +10,7 @@ import com.funmanager.data.ThemeStore
 import com.funmanager.domain.BillingCycle
 import com.funmanager.lock.AppLockManager
 import com.funmanager.reminder.ReminderManager
+import com.funmanager.ui.AppMessages
 import com.funmanager.ui.theme.Accent
 import com.funmanager.widget.SummaryWidgetProvider
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +55,9 @@ class AppContainer(context: Context) {
 
     /** Phạm vi coroutine sống cùng app, cho các việc nền ngắn. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Snackbar dùng chung (hoàn tác, đã lưu vào tháng khác, lỗi lưu). */
+    val messages = AppMessages(appScope)
 
     /** Tháng (kỳ) đang xem, dùng chung giữa các tab. */
     val selectedMonth = MutableStateFlow(repository.currentMonth())

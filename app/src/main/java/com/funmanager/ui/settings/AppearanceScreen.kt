@@ -1,6 +1,8 @@
 package com.funmanager.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,28 +34,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.background
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.funmanager.FunManagerApp
 import com.funmanager.R
 import com.funmanager.ui.components.AppBackground
-import com.funmanager.ui.components.GlassCard
+import com.funmanager.ui.components.BlockBorder
+import com.funmanager.ui.components.BlockCard
 import com.funmanager.ui.components.MoneyText
 import com.funmanager.ui.theme.Accent
 import com.funmanager.ui.theme.ExpenseColor
 import com.funmanager.ui.theme.FunManagerTheme
 import com.funmanager.ui.theme.IncomeColor
+import com.funmanager.ui.theme.LocalAppColors
 import com.funmanager.ui.theme.paletteFor
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.foundation.isSystemInDarkTheme
 
 @Composable
 fun AppearanceRoute(onBack: () -> Unit) {
@@ -81,7 +82,7 @@ fun AppearanceScreen(selected: Accent, onBack: () -> Unit, onSelect: (Accent) ->
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            GlassCard(Modifier.fillMaxWidth()) {
+            BlockCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(stringResource(R.string.appearance_preview), style = MaterialTheme.typography.labelLarge)
                     MoneyText(12_450_000, style = MaterialTheme.typography.headlineMedium)
@@ -120,11 +121,11 @@ private fun AccentSwatch(accent: Accent, dark: Boolean, selected: Boolean, modif
         Box(
             Modifier
                 .size(56.dp)
-                .background(Brush.linearGradient(listOf(Color(p.primary), Color(p.tertiary))), CircleShape)
-                .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier),
+                .background(Color(p.accent), CircleShape)
+                .border(if (selected) 4.dp else BlockBorder, LocalAppColors.current.ink, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = Color(p.onPrimary))
+            if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = Color(p.onAccent))
         }
         Spacer(Modifier.height(6.dp))
         Text(
@@ -140,7 +141,7 @@ private fun AccentSwatch(accent: Accent, dark: Boolean, selected: Boolean, modif
 @Preview(showBackground = true)
 @Composable
 private fun AppearancePreview() {
-    FunManagerTheme(Accent.OCEAN) {
-        AppBackground { AppearanceScreen(Accent.OCEAN, onBack = {}, onSelect = {}) }
+    FunManagerTheme(Accent.SKY) {
+        AppBackground { AppearanceScreen(Accent.SKY, onBack = {}, onSelect = {}) }
     }
 }

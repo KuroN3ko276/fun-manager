@@ -4,18 +4,23 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.funmanager.R
 import com.funmanager.data.FinanceRepository
 import com.funmanager.data.Transfer
 import com.funmanager.data.Wallet
 import com.funmanager.domain.TransferError
+import com.funmanager.domain.formatVnd
 import com.funmanager.domain.groupDigits
 import com.funmanager.domain.parseVnd
 import com.funmanager.domain.upcomingByWallet
 import com.funmanager.domain.validateTransfer
 import com.funmanager.domain.walletBalances
+import com.funmanager.ui.AppMessages
 import com.funmanager.ui.components.CATEGORY_COLORS
 import com.funmanager.ui.components.formatAmountInput
 import com.funmanager.ui.container
+import java.time.LocalDate
+import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,8 +28,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import kotlin.math.abs
 
 /** [upcoming]: thu − chi đã ghi cho các ngày sau hôm nay, chưa tính vào [balance]. */
 data class WalletWithBalance(val wallet: Wallet, val balance: Long, val upcoming: Long = 0)
@@ -77,7 +80,10 @@ private data class Ui(
     val pendingTransferDelete: TransferItem? = null,
 )
 
-class WalletsViewModel(private val repository: FinanceRepository) : ViewModel() {
+class WalletsViewModel(
+    private val repository: FinanceRepository,
+    private val messages: AppMessages,
+) : ViewModel() {
 
     private val ui = MutableStateFlow(Ui())
 
@@ -210,12 +216,13 @@ class WalletsViewModel(private val repository: FinanceRepository) : ViewModel() 
         viewModelScope.launch {
             repository.deleteTransfer(item.transfer.id)
             ui.update { it.copy(pendingTransferDelete = null) }
+            messages.showUndo(R.string.deleted_transfer, formatVnd(item.transfer.amount)) { repository.addTransfer(item.transfer) }
         }
     }
 
     companion object {
         val Factory = viewModelFactory {
-            initializer { WalletsViewModel(container.repository) }
+            initializer { WalletsViewModel(container.repository, container.messages) }
         }
     }
 }

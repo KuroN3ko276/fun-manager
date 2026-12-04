@@ -52,7 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.funmanager.R
 import com.funmanager.domain.ReminderSettings
-import com.funmanager.ui.components.GlassCard
+import com.funmanager.ui.components.BlockCard
 import com.funmanager.ui.theme.FunManagerTheme
 import com.funmanager.ui.theme.WarningColor
 import java.time.LocalTime
@@ -123,7 +123,7 @@ fun ReminderScreen(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            GlassCard(Modifier.fillMaxWidth()) {
+            BlockCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(vertical = 8.dp)) {
                     SettingSwitch(
                         stringResource(R.string.reminder_enable),
@@ -153,7 +153,7 @@ fun ReminderScreen(
                 }
             }
             if (settings.enabled && !notificationsAllowed) {
-                GlassCard(Modifier.fillMaxWidth(), strong = true) {
+                BlockCard(Modifier.fillMaxWidth(), strong = true) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.reminder_permission_denied), color = WarningColor)
                         TextButton(onClick = onOpenSystemSettings) { Text(stringResource(R.string.reminder_open_settings)) }

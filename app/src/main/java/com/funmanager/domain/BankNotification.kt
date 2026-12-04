@@ -49,13 +49,22 @@ private fun parseDate(text: String): LocalDate? = try {
 
 /**
  * Danh mục gợi ý cho khoản ngân hàng: danh mục của giao dịch gần nhất cùng loại có ghi chú
- * trùng nội dung (không phân biệt hoa thường). [history] cần xếp mới nhất trước.
+ * trùng nội dung (không phân biệt hoa thường, bỏ qua mã tham chiếu/số tài khoản/ngày, tức các
+ * cụm có từ [REFERENCE_DIGITS] chữ số trở lên). [history] cần xếp mới nhất trước.
  */
 fun suggestCategory(content: String, type: TransactionType, history: List<Transaction>): Long? {
-    val key = content.trim()
+    val key = normalizeBankContent(content)
     if (key.isEmpty()) return null
-    return history.firstOrNull { it.type == type && it.note.trim().equals(key, ignoreCase = true) }?.categoryId
+    return history.firstOrNull { it.type == type && normalizeBankContent(it.note) == key }?.categoryId
 }
+
+private const val REFERENCE_DIGITS = 4
+
+private fun normalizeBankContent(text: String): String =
+    text.lowercase()
+        .split(Regex("""[\s:]+"""))
+        .filter { token -> token.isNotEmpty() && token.count(Char::isDigit) < REFERENCE_DIGITS }
+        .joinToString(" ")
 
 /**
  * Thêm [id] vào danh sách thông báo ngân hàng đã xử lý (mới nhất trước, tối đa [max] mục).

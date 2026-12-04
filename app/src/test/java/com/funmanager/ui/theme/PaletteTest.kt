@@ -6,54 +6,50 @@ import org.junit.Test
 
 class PaletteTest {
     @Test
-    fun hslRoundTrip() {
-        listOf(0xFF2E7D32, 0xFF1E88E5, 0xFFFFB300, 0xFF000000, 0xFFFFFFFF, 0xFF808080).forEach { argb ->
-            val back = Hsl.fromArgb(argb).toArgb()
-            fun ch(c: Long, s: Int) = (c shr s) and 0xFF
-            listOf(16, 8, 0).forEach { s -> assertTrue(kotlin.math.abs(ch(argb, s) - ch(back, s)) <= 1) }
-        }
-    }
-
-    @Test
     fun accentFromNameFallsBackToDefault() {
-        assertEquals(Accent.OCEAN, Accent.fromName("OCEAN"))
+        assertEquals(Accent.SKY, Accent.fromName("SKY"))
         assertEquals(Accent.DEFAULT, Accent.fromName("không có"))
         assertEquals(Accent.DEFAULT, Accent.fromName(null))
+        // Tên màu của bộ giao diện cũ (trước neo-brutalism) chuyển về mặc định.
+        assertEquals(Accent.DEFAULT, Accent.fromName("EMERALD"))
     }
 
-    /** Chữ chính trên lớp kính (đặt trên nền gốc) phải đạt chuẩn WCAG AA 4.5:1 cho mọi màu, cả sáng lẫn tối. */
+    /** Chữ trên nền app và trên thẻ phải đạt WCAG AA 4.5:1; số tiền thu/chi/cảnh báo ít nhất 3:1. */
     @Test
-    fun textOnGlassIsReadableForEveryAccent() {
+    fun textIsReadableOnBackdropAndCards() {
         val failures = mutableListOf<String>()
         for (accent in Accent.entries) for (dark in listOf(false, true)) {
             val p = paletteFor(accent, dark)
-            // Trường hợp xấu nhất: kính nằm trên mảng màu đậm nhất.
-            p.blobs.forEach { blob ->
-                val behind = composite(blob, p.backdrop)
-                val card = composite(p.glass, behind)
-                val ratio = contrastRatio(p.onSurface, card)
-                if (ratio < 4.5) failures += "$accent dark=$dark onSurface=%.2f".format(ratio)
-                listOf("income" to p.income, "expense" to p.expense, "warning" to p.warning).forEach { (name, money) ->
-                    val r = contrastRatio(money, card)
-                    if (r < 3.0) failures += "$accent dark=$dark $name=%.2f".format(r)
-                }
+            listOf("backdrop" to p.backdrop, "card" to p.card, "cardStrong" to p.cardStrong, "dialog" to p.dialog).forEach { (where, bg) ->
+                check(failures, "$accent dark=$dark onSurface/$where", p.onSurface, bg, 4.5)
+                check(failures, "$accent dark=$dark onSurfaceVariant/$where", p.onSurfaceVariant, bg, 4.5)
+                check(failures, "$accent dark=$dark income/$where", p.income, bg, 3.0)
+                check(failures, "$accent dark=$dark expense/$where", p.expense, bg, 3.0)
+                check(failures, "$accent dark=$dark warning/$where", p.warning, bg, 3.0)
             }
         }
-        assertTrue(failures.distinct().joinToString("; "), failures.isEmpty())
+        assertTrue(failures.joinToString("; "), failures.isEmpty())
     }
 
+    /** Khối màu, nút và chip đang chọn đọc được; viền/bóng mực nổi rõ trên nền (3:1 cho thành phần không phải chữ). */
     @Test
-    fun buttonsAreReadableForEveryAccent() {
+    fun blocksAndButtonsAreReadable() {
         val failures = mutableListOf<String>()
         for (accent in Accent.entries) for (dark in listOf(false, true)) {
             val p = paletteFor(accent, dark)
-            val r1 = contrastRatio(p.onPrimary, p.primary)
-            val r2 = contrastRatio(p.onPrimaryContainer, p.primaryContainer)
-            val r3 = contrastRatio(p.primary, composite(p.glass, p.backdrop))
-            if (r1 < 4.5) failures += "$accent dark=$dark onPrimary=%.2f".format(r1)
-            if (r2 < 4.5) failures += "$accent dark=$dark onPrimaryContainer=%.2f".format(r2)
-            if (r3 < 3.0) failures += "$accent dark=$dark primaryOnGlass=%.2f".format(r3)
+            check(failures, "$accent dark=$dark onAccent", p.onAccent, p.accent, 4.5)
+            check(failures, "$accent dark=$dark onPrimary", p.onPrimary, p.primary, 4.5)
+            check(failures, "$accent dark=$dark onSecondaryContainer", p.onSecondaryContainer, p.secondaryContainer, 4.5)
+            check(failures, "$accent dark=$dark ink/backdrop", p.ink, p.backdrop, 3.0)
+            check(failures, "$accent dark=$dark ink/card", p.ink, p.card, 3.0)
+            // Khối màu phải tách khỏi thứ bao quanh nó: viền mực ở chế độ sáng, nền tối ở chế độ tối.
+            check(failures, "$accent dark=$dark accent/edge", p.accent, if (dark) p.backdrop else p.ink, 3.0)
         }
         assertTrue(failures.joinToString("; "), failures.isEmpty())
+    }
+
+    private fun check(failures: MutableList<String>, name: String, fg: Long, bg: Long, min: Double) {
+        val ratio = contrastRatio(fg, bg)
+        if (ratio < min) failures += "$name=%.2f".format(ratio)
     }
 }

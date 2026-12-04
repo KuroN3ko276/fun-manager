@@ -47,7 +47,7 @@ fun DayGroupCard(
     onOpen: (Long) -> Unit,
     extraInfo: (TransactionItem) -> String? = { null },
 ) {
-    GlassCard(Modifier.fillMaxWidth()) {
+    BlockCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp)) {
             DayHeader(date, items)
             items.forEach { item ->

@@ -1,6 +1,7 @@
 package com.funmanager.ui.budget
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -87,19 +88,23 @@ import com.funmanager.domain.parseVnd
 import com.funmanager.domain.reduceSuggestion
 import com.funmanager.domain.summarize
 import com.funmanager.domain.validateReallocation
+import com.funmanager.ui.components.BlockBorder
+import com.funmanager.ui.components.BlockCard
 import com.funmanager.ui.components.BudgetBar
 import com.funmanager.ui.components.CategoryIcon
 import com.funmanager.ui.components.CategoryPicker
 import com.funmanager.ui.components.DayOfMonthPicker
-import com.funmanager.ui.components.GlassCard
 import com.funmanager.ui.components.HeroCard
 import com.funmanager.ui.components.MoneyText
 import com.funmanager.ui.components.MonthSelector
 import com.funmanager.ui.components.color
 import com.funmanager.ui.components.formatAmountInput
 import com.funmanager.ui.components.label
-import com.funmanager.ui.components.onAccentGradient
+import com.funmanager.ui.components.onAccentBlock
+import com.funmanager.ui.theme.ExpenseColor
 import com.funmanager.ui.theme.FunManagerTheme
+import com.funmanager.ui.theme.LocalAppColors
+import com.funmanager.ui.theme.WarningColor
 import java.time.YearMonth
 import kotlin.math.roundToInt
 
@@ -356,7 +361,7 @@ private const val SAVING_PERCENT = 10
 @Composable
 private fun AdjustmentsCard(state: BudgetUiState, onUndo: (Long) -> Unit) {
     val names = state.overview.categories.associate { it.category.id to it.category.name }
-    GlassCard(Modifier.fillMaxWidth()) {
+    BlockCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp, end = 4.dp)) {
             Text(stringResource(R.string.adjustments_title), style = MaterialTheme.typography.titleSmall)
             state.adjustments.forEach { a ->
@@ -457,13 +462,13 @@ private fun ReallocateDialog(
     )
 }
 
-/** Ngân sách tổng: thẻ nổi bật nền gradient, số còn lại cỡ lớn — tách biệt hẳn với thẻ danh mục. */
+/** Ngân sách tổng: thẻ nổi bật khối màu chủ đạo, số còn lại cỡ lớn — tách biệt hẳn với thẻ danh mục. */
 @Composable
 private fun TotalBudgetCard(state: BudgetUiState, onClick: () -> Unit) {
     val total = state.overview.total
     val since = inheritedSince(state, Budget.TOTAL_CATEGORY_ID)
-    val on = onAccentGradient()
-    HeroCard(Modifier.clickable(onClick = onClick)) {
+    val on = onAccentBlock()
+    HeroCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.AccountBalanceWallet, contentDescription = null, tint = on, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(8.dp))
@@ -528,14 +533,16 @@ private fun TotalBudgetCard(state: BudgetUiState, onClick: () -> Unit) {
             }
         }
         if (total.level != BudgetLevel.OK) {
-            // Cảnh báo nổi trên nền gradient: viên đặc màu cam/đỏ để không lẫn vào màu chủ đạo.
+            // Cảnh báo nổi trên khối màu: viên trắng viền mực, chữ đỏ/cam để không lẫn vào màu chủ đạo.
+            val pill = RoundedCornerShape(50)
             Text(
                 stringResource(if (exceeded) R.string.total_over_warning else R.string.total_near_warning),
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                color = if (exceeded) ExpenseColor else WarningColor,
                 modifier = Modifier
-                    .background(if (exceeded) Color(0xFFC62828) else Color(0xFFB85C00), RoundedCornerShape(50))
+                    .background(LocalAppColors.current.card, pill)
+                    .border(BlockBorder, LocalAppColors.current.ink, pill)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
@@ -579,7 +586,7 @@ private fun BudgetCard(
     emptyHint: String,
     onClick: () -> Unit,
 ) {
-    GlassCard(Modifier.fillMaxWidth(), onClick = onClick) {
+    BlockCard(Modifier.fillMaxWidth(), onClick = onClick) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 icon()

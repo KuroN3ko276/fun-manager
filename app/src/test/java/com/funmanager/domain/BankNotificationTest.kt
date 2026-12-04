@@ -75,6 +75,18 @@ class BankNotificationTest {
     }
 
     @Test
+    fun suggestsCategoryIgnoringReferenceNumbers() {
+        val history = listOf(
+            Transaction(id = 1, amount = 1, type = TransactionType.EXPENSE, categoryId = 4, date = LocalDate.of(2026, 11, 20), note = "CT DEN:0123456789 GRAB thanh toan 25/11/2026"),
+        )
+        assertEquals(4L, suggestCategory("CT DEN:9876543210 Grab thanh toan 04/12/2026", TransactionType.EXPENSE, history))
+        // Số ngắn (tháng, số phòng) vẫn là một phần của nội dung.
+        assertNull(suggestCategory("CT DEN:9876543210 Grab thanh toan 12", TransactionType.EXPENSE, history))
+        // Chỉ còn mã số thì không đủ để đoán.
+        assertNull(suggestCategory("0123456789", TransactionType.EXPENSE, history))
+    }
+
+    @Test
     fun remembersSeenNotificationsNewestFirstWithLimit() {
         assertEquals(listOf("b", "a"), rememberSeen(listOf("a"), "b"))
         assertNull(rememberSeen(listOf("a", "b"), "b"))

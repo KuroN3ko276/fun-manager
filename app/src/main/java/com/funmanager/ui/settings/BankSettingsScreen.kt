@@ -40,7 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.funmanager.R
 import com.funmanager.data.Wallet
-import com.funmanager.ui.components.GlassCard
+import com.funmanager.ui.components.BlockCard
 import com.funmanager.ui.components.WalletPicker
 import com.funmanager.ui.theme.FunManagerTheme
 import com.funmanager.ui.theme.IncomeColor
@@ -100,7 +100,7 @@ fun BankSettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.bank_intro), style = MaterialTheme.typography.bodyMedium)
-            GlassCard(Modifier.fillMaxWidth(), strong = !listenerEnabled) {
+            BlockCard(Modifier.fillMaxWidth(), strong = !listenerEnabled) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
@@ -127,14 +127,14 @@ fun BankSettingsScreen(
                 }
             }
             if (listenerEnabled && !notificationsAllowed) {
-                GlassCard(Modifier.fillMaxWidth(), strong = true) {
+                BlockCard(Modifier.fillMaxWidth(), strong = true) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.bank_notifications_off), color = WarningColor)
                         OutlinedButton(onClick = onOpenNotificationSettings) { Text(stringResource(R.string.reminder_open_settings)) }
                     }
                 }
             }
-            GlassCard(Modifier.fillMaxWidth()) {
+            BlockCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     WalletPicker(state.wallets, state.walletId, onWalletChange, title = stringResource(R.string.bank_wallet))
                 }

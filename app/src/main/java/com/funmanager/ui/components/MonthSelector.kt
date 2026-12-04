@@ -31,7 +31,7 @@ fun MonthSelector(
     modifier: Modifier = Modifier,
     cycle: BillingCycle = BillingCycle.CALENDAR,
 ) {
-    GlassCard(modifier.fillMaxWidth().padding(vertical = 4.dp), shape = RoundedCornerShape(50)) {
+    BlockCard(modifier.fillMaxWidth().padding(vertical = 4.dp), shape = RoundedCornerShape(50)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { onMonthChange(month.minusMonths(1)) }) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_month))

@@ -42,7 +42,7 @@ import com.funmanager.data.RecurringRule
 import com.funmanager.data.TransactionType
 import com.funmanager.ui.components.AppFab
 import com.funmanager.ui.components.CategoryIcon
-import com.funmanager.ui.components.GlassCard
+import com.funmanager.ui.components.BlockCard
 import com.funmanager.ui.components.MoneyText
 import com.funmanager.ui.components.shortDate
 import com.funmanager.ui.theme.ExpenseColor
@@ -92,7 +92,7 @@ fun RecurringListScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                GlassCard(Modifier.fillMaxWidth()) {
+                BlockCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(stringResource(R.string.recurring_explain), style = MaterialTheme.typography.bodySmall)
                         Row {
@@ -118,7 +118,7 @@ fun RecurringListScreen(
             }
             if (state.items.isNotEmpty()) {
                 item {
-                    GlassCard(Modifier.fillMaxWidth()) {
+                    BlockCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
                             state.items.forEach { item ->
                                 RecurringRow(item, onClick = { onOpen(item.rule.id) }, onToggle = { onToggle(item.rule, it) })

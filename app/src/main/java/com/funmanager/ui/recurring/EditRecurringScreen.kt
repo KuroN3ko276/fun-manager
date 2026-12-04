@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,6 +42,8 @@ import com.funmanager.data.TransactionType
 import com.funmanager.ui.components.AmountField
 import com.funmanager.ui.components.CategoryPicker
 import com.funmanager.ui.components.DayOfMonthPicker
+import com.funmanager.ui.components.DiscardChangesGuard
+import com.funmanager.ui.components.SaveBar
 import com.funmanager.ui.components.TypeSegmented
 import com.funmanager.ui.components.WalletPicker
 import com.funmanager.ui.components.shortDate
@@ -89,75 +88,73 @@ fun EditRecurringScreen(
     onDelete: () -> Unit,
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(if (state.isNew) R.string.add_recurring else R.string.edit_recurring)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-                    }
-                },
-                actions = {
-                    if (!state.isNew) {
-                        IconButton(onClick = { confirmDelete = true }) {
-                            Icon(Icons.Filled.Delete, stringResource(R.string.delete))
+    DiscardChangesGuard(state.hasChanges, onLeave = onBack) { requestLeave ->
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(if (state.isNew) R.string.add_recurring else R.string.edit_recurring)) },
+                    navigationIcon = {
+                        IconButton(onClick = requestLeave) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
                         }
-                    }
-                },
-            )
-        },
-        contentWindowInsets = WindowInsets(0),
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .navigationBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            TypeSegmented(state.type, onTypeChange)
-            AmountField(state.amountText, onAmountChange, state.amountError)
-            CategoryPicker(state.categories, state.categoryId, onCategoryChange, state.categoryError)
-            if (state.wallets.size > 1) {
-                WalletPicker(state.wallets, state.walletId, onWalletChange, stringResource(R.string.wallet))
-            }
+                    },
+                    actions = {
+                        if (!state.isNew) {
+                            IconButton(onClick = { confirmDelete = true }) {
+                                Icon(Icons.Filled.Delete, stringResource(R.string.delete))
+                            }
+                        }
+                    },
+                )
+            },
+            bottomBar = { SaveBar(onSave) },
+            contentWindowInsets = WindowInsets(0),
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                TypeSegmented(state.type, onTypeChange)
+                AmountField(state.amountText, onAmountChange, state.amountError)
+                CategoryPicker(state.categories, state.categoryId, onCategoryChange, state.categoryError)
+                if (state.wallets.size > 1) {
+                    WalletPicker(state.wallets, state.walletId, onWalletChange, stringResource(R.string.wallet))
+                }
 
-            Text(
-                stringResource(R.string.day_of_month_selected, state.dayOfMonth),
-                style = MaterialTheme.typography.titleSmall,
-            )
-            DayOfMonthPicker(state.dayOfMonth, onDayChange)
-            if (state.dayOfMonth > 28) {
                 Text(
-                    stringResource(R.string.day_clamp_hint),
+                    stringResource(R.string.day_of_month_selected, state.dayOfMonth),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                DayOfMonthPicker(state.dayOfMonth, onDayChange)
+                if (state.dayOfMonth > 28) {
+                    Text(
+                        stringResource(R.string.day_clamp_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                OutlinedTextField(
+                    value = state.note,
+                    onValueChange = onNoteChange,
+                    label = { Text(stringResource(R.string.recurring_note)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.recurring_active), modifier = Modifier.weight(1f))
+                    Switch(checked = state.active, onCheckedChange = onActiveChange)
+                }
+
+                Text(
+                    stringResource(R.string.recurring_next, state.nextDate(LocalDate.now()).shortDate()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
-
-            OutlinedTextField(
-                value = state.note,
-                onValueChange = onNoteChange,
-                label = { Text(stringResource(R.string.recurring_note)) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.recurring_active), modifier = Modifier.weight(1f))
-                Switch(checked = state.active, onCheckedChange = onActiveChange)
-            }
-
-            Text(
-                stringResource(R.string.recurring_next, state.nextDate(LocalDate.now()).shortDate()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Button(onClick = onSave, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.save))
             }
         }
     }

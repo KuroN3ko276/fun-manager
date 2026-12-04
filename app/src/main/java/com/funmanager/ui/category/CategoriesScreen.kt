@@ -1,11 +1,8 @@
 package com.funmanager.ui.category
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,11 +16,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -52,11 +47,12 @@ import com.funmanager.data.DefaultCategories
 import com.funmanager.data.TransactionType
 import com.funmanager.domain.CategoryNameError
 import com.funmanager.ui.components.AppFab
-import com.funmanager.ui.components.CATEGORY_COLORS
 import com.funmanager.ui.components.CATEGORY_ICONS
 import com.funmanager.ui.components.CategoryIcon
-import com.funmanager.ui.components.GlassCard
+import com.funmanager.ui.components.ColorChoices
+import com.funmanager.ui.components.BlockCard
 import com.funmanager.ui.components.IconBubble
+import com.funmanager.ui.components.IconChoices
 import com.funmanager.ui.components.TypeSegmented
 import com.funmanager.ui.components.iconFor
 import com.funmanager.ui.theme.FunManagerTheme
@@ -127,7 +123,7 @@ fun CategoriesScreen(
             }
             if (state.categories.isNotEmpty()) {
                 item {
-                    GlassCard(Modifier.fillMaxWidth()) {
+                    BlockCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
                             state.categories.forEach { category ->
                                 Row(
@@ -150,7 +146,6 @@ fun CategoriesScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CategoryEditorDialog(
     editor: CategoryEditor,
@@ -195,45 +190,8 @@ private fun CategoryEditorDialog(
                         singleLine = true,
                     )
                 }
-                Text(stringResource(R.string.icon), style = MaterialTheme.typography.titleSmall)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    CATEGORY_ICONS.distinctBy { it.second }.forEach { (key, icon) ->
-                        val selected = key == editor.icon
-                        IconBubble(
-                            icon = icon,
-                            color = if (selected) Color(editor.color) else MaterialTheme.colorScheme.outline,
-                            size = 40.dp,
-                            modifier = Modifier
-                                .clickable { onChange { it.copy(icon = key) } }
-                                .then(
-                                    if (selected) {
-                                        Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                    } else {
-                                        Modifier
-                                    },
-                                ),
-                        )
-                    }
-                }
-                Text(stringResource(R.string.color), style = MaterialTheme.typography.titleSmall)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    CATEGORY_COLORS.forEach { color ->
-                        val selected = color == editor.color
-                        IconBubble(
-                            icon = Icons.Filled.Check,
-                            color = Color(color),
-                            size = 36.dp,
-                            modifier = Modifier.clickable { onChange { it.copy(color = color) } },
-                            iconTint = if (selected) Color.White else Color.Transparent,
-                        )
-                    }
-                }
+                IconChoices(CATEGORY_ICONS.distinctBy { it.second }, editor.icon, Color(editor.color), onSelect = { key -> onChange { it.copy(icon = key) } })
+                ColorChoices(editor.color, onSelect = { color -> onChange { it.copy(color = color) } })
             }
         },
         confirmButton = { TextButton(onClick = onSave) { Text(stringResource(R.string.save)) } },

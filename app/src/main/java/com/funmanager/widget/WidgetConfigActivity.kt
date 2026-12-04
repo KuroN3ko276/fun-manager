@@ -44,7 +44,7 @@ import com.funmanager.data.TransactionType
 import com.funmanager.domain.WIDGET_MAX_CATEGORIES
 import com.funmanager.ui.components.AppBackground
 import com.funmanager.ui.components.CategoryIcon
-import com.funmanager.ui.components.GlassCard
+import com.funmanager.ui.components.BlockCard
 import com.funmanager.ui.theme.FunManagerTheme
 import kotlinx.coroutines.launch
 
@@ -137,7 +137,7 @@ private fun WidgetConfigScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item {
-                    GlassCard(Modifier.fillMaxWidth()) {
+                    BlockCard(Modifier.fillMaxWidth()) {
                         Row(
                             Modifier.fillMaxWidth().clickable { onShowTotal(!showTotal) }.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,

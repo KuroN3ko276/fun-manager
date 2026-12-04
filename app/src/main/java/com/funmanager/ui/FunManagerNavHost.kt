@@ -2,6 +2,8 @@ package com.funmanager.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
@@ -13,16 +15,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -30,9 +40,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.funmanager.FunManagerApp
 import com.funmanager.R
 import com.funmanager.ui.budget.BudgetRoute
 import com.funmanager.ui.category.CategoriesRoute
+import com.funmanager.ui.components.BlockBorder
 import com.funmanager.ui.edit.EditTransactionRoute
 import com.funmanager.ui.edit.EditTransactionViewModel
 import com.funmanager.ui.home.HomeRoute
@@ -51,8 +63,8 @@ import com.funmanager.ui.settings.BankSettingsRoute
 import com.funmanager.ui.settings.ReminderRoute
 import com.funmanager.ui.settings.SecurityRoute
 import com.funmanager.ui.theme.LocalAppColors
-import androidx.compose.ui.unit.dp
 import com.funmanager.ui.wallet.WalletsRoute
+import kotlinx.coroutines.flow.collectLatest
 
 private enum class Tab(val route: String, @StringRes val label: Int, val icon: ImageVector) {
     Transactions("home", R.string.tab_transactions, Icons.AutoMirrored.Filled.ReceiptLong),
@@ -120,14 +132,42 @@ fun FunManagerNavHost(
             onAddHandled()
         }
     }
+    val context = LocalContext.current
+    val messages = remember { (context.applicationContext as FunManagerApp).container.messages }
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(messages) {
+        // Thông báo mới thay thế thông báo đang hiện (collectLatest huỷ showSnackbar cũ).
+        messages.messages.collectLatest { message ->
+            val result = snackbar.showSnackbar(
+                message = context.getString(message.text, *message.args.toTypedArray()),
+                actionLabel = message.actionLabel?.let(context::getString),
+                duration = if (message.action != null) SnackbarDuration.Long else SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) messages.perform(message)
+        }
+    }
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
+    val showTabs = Tab.entries.any { it.route == currentRoute }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
+        snackbarHost = {
+            // Màn không có thanh tab thì tự chừa chỗ cho thanh điều hướng hệ thống và bàn phím.
+            SnackbarHost(snackbar, if (showTabs) Modifier else Modifier.navigationBarsPadding().imePadding())
+        },
         bottomBar = {
-            if (Tab.entries.any { it.route == currentRoute }) {
-                NavigationBar(containerColor = LocalAppColors.current.glassStrong, tonalElevation = 0.dp) {
+            if (showTabs) {
+                val ink = LocalAppColors.current.ink
+                NavigationBar(
+                    containerColor = LocalAppColors.current.card,
+                    tonalElevation = 0.dp,
+                    // Đường mực dày phân tách thanh tab với nội dung, như viền các khối.
+                    modifier = Modifier.drawWithContent {
+                        drawContent()
+                        drawRect(ink, size = size.copy(height = BlockBorder.toPx()))
+                    },
+                ) {
                     Tab.entries.forEach { tab ->
                         NavigationBarItem(
                             selected = currentRoute == tab.route,

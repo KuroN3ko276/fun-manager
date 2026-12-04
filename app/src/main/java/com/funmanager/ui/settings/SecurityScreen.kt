@@ -46,7 +46,7 @@ import com.funmanager.domain.LockTimeout
 import com.funmanager.lock.Biometric
 import com.funmanager.lock.LockSettings
 import com.funmanager.ui.components.AppBackground
-import com.funmanager.ui.components.GlassCard
+import com.funmanager.ui.components.BlockCard
 import com.funmanager.ui.lock.PinDots
 import com.funmanager.ui.lock.PinPad
 import com.funmanager.ui.theme.FunManagerTheme
@@ -102,7 +102,7 @@ fun SecurityScreen(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            GlassCard(Modifier.fillMaxWidth()) {
+            BlockCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(vertical = 8.dp)) {
                     SettingSwitch(stringResource(R.string.lock_with_pin), stringResource(R.string.lock_with_pin_desc), s.enabled, onLockToggle)
                     if (s.enabled) {
@@ -121,7 +121,7 @@ fun SecurityScreen(
             }
             if (s.enabled) {
                 Text(stringResource(R.string.lock_after), style = MaterialTheme.typography.titleSmall)
-                GlassCard(Modifier.fillMaxWidth()) {
+                BlockCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(vertical = 4.dp)) {
                         listOf(
                             LockTimeout.IMMEDIATELY to R.string.lock_immediately,

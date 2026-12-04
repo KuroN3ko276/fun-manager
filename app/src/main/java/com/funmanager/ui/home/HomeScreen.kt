@@ -66,7 +66,7 @@ import com.funmanager.domain.summarize
 import com.funmanager.ui.components.AppFab
 import com.funmanager.ui.components.BalanceHero
 import com.funmanager.ui.components.DayGroupCard
-import com.funmanager.ui.components.GlassCard
+import com.funmanager.ui.components.BlockCard
 import com.funmanager.ui.components.MonthSelector
 import com.funmanager.ui.components.TransactionItem
 import com.funmanager.ui.components.shortDate
@@ -248,7 +248,7 @@ private fun SummaryCard(state: HomeUiState) {
 /** Giao dịch đọc từ thông báo ngân hàng, chờ chọn danh mục: chạm để phân loại, ✕ để bỏ qua. */
 @Composable
 private fun PendingBankCard(items: List<PendingBankTransaction>, onOpen: (Long) -> Unit, onDismiss: (Long) -> Unit) {
-    GlassCard(Modifier.fillMaxWidth(), strong = true) {
+    BlockCard(Modifier.fillMaxWidth(), strong = true) {
         Column(Modifier.padding(top = 12.dp, bottom = 4.dp)) {
             Text(
                 stringResource(R.string.bank_pending_title, items.size),
@@ -295,7 +295,7 @@ private fun AllowanceCard(allowance: DailyAllowance, onClick: () -> Unit) {
         dayOver -> WarningColor
         else -> MaterialTheme.colorScheme.primary
     }
-    GlassCard(Modifier.fillMaxWidth(), onClick = onClick, strong = true) {
+    BlockCard(Modifier.fillMaxWidth(), onClick = onClick, strong = true) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(44.dp).background(tint.copy(alpha = 0.16f), CircleShape),
@@ -348,7 +348,7 @@ private fun BudgetAlert(budget: BudgetOverview, onClick: () -> Unit) {
     val total = budget.total
     val exceeded = total?.level == BudgetLevel.EXCEEDED || budget.alerts.any { it.progress?.level == BudgetLevel.EXCEEDED }
     val tint = if (exceeded) ExpenseColor else WarningColor
-    GlassCard(Modifier.fillMaxWidth(), onClick = onClick, strong = true) {
+    BlockCard(Modifier.fillMaxWidth(), onClick = onClick, strong = true) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(36.dp).background(tint.copy(alpha = 0.18f), CircleShape),

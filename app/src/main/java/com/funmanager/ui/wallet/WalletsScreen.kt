@@ -1,11 +1,8 @@
 package com.funmanager.ui.wallet
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,12 +16,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -58,15 +53,16 @@ import com.funmanager.domain.TransferError
 import com.funmanager.domain.formatVnd
 import com.funmanager.ui.components.AmountField
 import com.funmanager.ui.components.AppFab
-import com.funmanager.ui.components.CATEGORY_COLORS
-import com.funmanager.ui.components.GlassCard
+import com.funmanager.ui.components.ColorChoices
+import com.funmanager.ui.components.BlockCard
 import com.funmanager.ui.components.HeroCard
 import com.funmanager.ui.components.IconBubble
+import com.funmanager.ui.components.IconChoices
 import com.funmanager.ui.components.MoneyText
 import com.funmanager.ui.components.WALLET_ICONS
 import com.funmanager.ui.components.WalletPicker
 import com.funmanager.ui.components.iconFor
-import com.funmanager.ui.components.onAccentGradient
+import com.funmanager.ui.components.onAccentBlock
 import com.funmanager.ui.components.shortDate
 import com.funmanager.ui.theme.ExpenseColor
 import com.funmanager.ui.theme.FunManagerTheme
@@ -155,7 +151,7 @@ fun WalletsScreen(
         ) {
             item {
                 HeroCard {
-                    val on = onAccentGradient()
+                    val on = onAccentBlock()
                     Text(stringResource(R.string.total_assets), style = MaterialTheme.typography.titleSmall, color = on.copy(alpha = 0.85f))
                     MoneyText(state.total, color = on, style = MaterialTheme.typography.headlineLarge)
                     UpcomingText(state.totalUpcoming, color = on.copy(alpha = 0.85f))
@@ -173,7 +169,7 @@ fun WalletsScreen(
             }
             if (state.wallets.isNotEmpty()) {
                 item {
-                    GlassCard(Modifier.fillMaxWidth()) {
+                    BlockCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
                             state.wallets.forEach { item ->
                                 Row(
@@ -203,7 +199,7 @@ fun WalletsScreen(
                 }
                 if (state.transfers.isNotEmpty()) {
                     item {
-                        GlassCard(Modifier.fillMaxWidth()) {
+                        BlockCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
                                 state.transfers.forEach { item ->
                                     Row(
@@ -251,7 +247,6 @@ private fun UpcomingText(amount: Long, color: Color = MaterialTheme.colorScheme.
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WalletEditorDialog(
     editor: WalletEditor,
@@ -288,31 +283,8 @@ private fun WalletEditorDialog(
                     Text(stringResource(R.string.initial_is_debt), modifier = Modifier.weight(1f))
                     Switch(checked = editor.initialNegative, onCheckedChange = { v -> onChange { it.copy(initialNegative = v) } })
                 }
-                Text(stringResource(R.string.icon), style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    WALLET_ICONS.forEach { (key, icon) ->
-                        val selected = key == editor.icon
-                        IconBubble(
-                            icon = icon,
-                            color = if (selected) Color(editor.color) else MaterialTheme.colorScheme.outline,
-                            modifier = Modifier
-                                .clickable { onChange { it.copy(icon = key) } }
-                                .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier),
-                        )
-                    }
-                }
-                Text(stringResource(R.string.color), style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CATEGORY_COLORS.forEach { color ->
-                        IconBubble(
-                            icon = Icons.Filled.Check,
-                            color = Color(color),
-                            size = 36.dp,
-                            iconTint = if (color == editor.color) Color.White else Color.Transparent,
-                            modifier = Modifier.clickable { onChange { it.copy(color = color) } },
-                        )
-                    }
-                }
+                IconChoices(WALLET_ICONS, editor.icon, Color(editor.color), onSelect = { key -> onChange { it.copy(icon = key) } })
+                ColorChoices(editor.color, onSelect = { color -> onChange { it.copy(color = color) } })
             }
         },
         confirmButton = { TextButton(onClick = onSave) { Text(stringResource(R.string.save)) } },

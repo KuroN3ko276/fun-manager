@@ -48,7 +48,7 @@ import com.funmanager.data.SavingsGoal
 import com.funmanager.data.TransactionType
 import com.funmanager.domain.formatVnd
 import com.funmanager.ui.components.AmountField
-import com.funmanager.ui.components.GlassCard
+import com.funmanager.ui.components.BlockCard
 import com.funmanager.ui.components.MoneyText
 import com.funmanager.ui.components.shortDate
 import com.funmanager.ui.theme.FunManagerTheme
@@ -165,7 +165,7 @@ fun GoalDetailScreen(
             }
             if (state.deposits.isNotEmpty()) {
                 item {
-                    GlassCard(Modifier.fillMaxWidth()) {
+                    BlockCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
                             state.deposits.forEach { deposit ->
                                 Row(

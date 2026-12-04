@@ -38,7 +38,14 @@ data class EditGoalUiState(
     val wallets: List<Wallet> = emptyList(),
     val showErrors: Boolean = false,
     val result: EditGoalResult? = null,
+    /** Giá trị form ngay sau khi nạp xong; null khi đang nạp. */
+    val loaded: List<Any?>? = null,
 ) {
+    val form: List<Any?> get() = listOf(name, targetText, deadline, icon, color, walletId)
+
+    /** Người dùng đã sửa gì đó so với lúc mở form. */
+    val hasChanges: Boolean get() = loaded != null && form != loaded
+
     val target: Long? get() = parseVnd(targetText)?.takeIf { it > 0 }
     val nameError: Boolean get() = showErrors && name.isBlank()
     val targetError: Boolean get() = showErrors && target == null
@@ -57,18 +64,22 @@ class EditGoalViewModel(
     init {
         viewModelScope.launch {
             val wallets = linkableWallets(repository.wallets.first(), repository.allSavingsGoals(), id.takeIf { it != NEW_ID })
-            _state.update { it.copy(wallets = wallets) }
-            if (id == NEW_ID) return@launch
-            val goal = repository.getSavingsGoal(id) ?: return@launch
-            _state.update {
-                it.copy(
-                    name = goal.name,
-                    targetText = groupDigits(goal.target.toString()),
-                    deadline = goal.deadline,
-                    icon = goal.icon,
-                    color = goal.color,
-                    walletId = goal.walletId?.takeIf { w -> wallets.any { it.id == w } },
-                )
+            val goal = if (id == NEW_ID) null else repository.getSavingsGoal(id)
+            _state.update { s ->
+                val withWallets = s.copy(wallets = wallets)
+                val filled = if (goal == null) {
+                    withWallets
+                } else {
+                    withWallets.copy(
+                        name = goal.name,
+                        targetText = groupDigits(goal.target.toString()),
+                        deadline = goal.deadline,
+                        icon = goal.icon,
+                        color = goal.color,
+                        walletId = goal.walletId?.takeIf { w -> wallets.any { it.id == w } },
+                    )
+                }
+                filled.copy(loaded = filled.form)
             }
         }
     }

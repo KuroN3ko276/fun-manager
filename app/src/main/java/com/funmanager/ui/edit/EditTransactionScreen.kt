@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -15,13 +13,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -37,6 +34,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -47,6 +46,9 @@ import com.funmanager.data.DefaultCategories
 import com.funmanager.data.TransactionType
 import com.funmanager.ui.components.AmountField
 import com.funmanager.ui.components.CategoryPicker
+import com.funmanager.ui.components.DiscardChangesGuard
+import com.funmanager.ui.components.BlockCard
+import com.funmanager.ui.components.SaveBar
 import com.funmanager.ui.components.TypeSegmented
 import com.funmanager.ui.components.WalletPicker
 import com.funmanager.ui.components.shortDate
@@ -91,61 +93,78 @@ fun EditTransactionScreen(
     onDelete: () -> Unit,
 ) {
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
-    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    val amountFocus = remember { FocusRequester() }
+    // Thêm tay thì gõ số tiền ngay; sửa hoặc phân loại ngân hàng thì số tiền đã có sẵn.
+    LaunchedEffect(state.loaded != null) {
+        if (state.loaded != null && state.isNew && !state.fromBank) amountFocus.requestFocus()
+    }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(stringResource(if (state.isNew) R.string.add_transaction else R.string.edit_transaction))
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-                    }
-                },
-                actions = {
-                    if (!state.isNew) {
-                        IconButton(onClick = { confirmDelete = true }) {
-                            Icon(Icons.Filled.Delete, stringResource(R.string.delete))
+    DiscardChangesGuard(state.hasChanges, onLeave = onBack) { requestLeave ->
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            stringResource(
+                                when {
+                                    state.fromBank -> R.string.classify_bank_title
+                                    state.isNew -> R.string.add_transaction
+                                    else -> R.string.edit_transaction
+                                },
+                            ),
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = requestLeave) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
                         }
-                    }
-                },
-            )
-        },
-        contentWindowInsets = WindowInsets(0),
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .navigationBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            TypeSegmented(state.type, onTypeChange)
-            AmountField(state.amountText, onAmountChange, state.amountError)
-            CategoryPicker(state.categories, state.categoryId, onCategoryChange, state.categoryError)
-            if (state.wallets.size > 1) {
-                WalletPicker(state.wallets, state.walletId, onWalletChange, stringResource(R.string.wallet))
-            }
+                    },
+                    actions = {
+                        // Xoá ngay; Snackbar "Hoàn tác" thay cho hộp thoại xác nhận.
+                        if (!state.isNew) {
+                            IconButton(onClick = onDelete) {
+                                Icon(Icons.Filled.Delete, stringResource(R.string.delete))
+                            }
+                        }
+                    },
+                )
+            },
+            bottomBar = { SaveBar(onSave) },
+            contentWindowInsets = WindowInsets(0),
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                if (state.fromBank) BankSource(state)
+                TypeSegmented(state.type, onTypeChange)
+                AmountField(state.amountText, onAmountChange, state.amountError, Modifier.focusRequester(amountFocus))
+                CategoryPicker(
+                    state.categories,
+                    state.categoryId,
+                    onCategoryChange,
+                    state.categoryError,
+                    suggestedId = state.suggestedCategoryId,
+                )
+                if (state.wallets.size > 1) {
+                    WalletPicker(state.wallets, state.walletId, onWalletChange, stringResource(R.string.wallet))
+                }
 
-            OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text("  " + state.date.shortDate())
-            }
+                OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text("  " + stringResource(R.string.date_value, state.date.shortDate()))
+                }
 
-            OutlinedTextField(
-                value = state.note,
-                onValueChange = onNoteChange,
-                label = { Text(stringResource(R.string.note)) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Button(onClick = onSave, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.save))
+                OutlinedTextField(
+                    value = state.note,
+                    onValueChange = onNoteChange,
+                    label = { Text(stringResource(R.string.note)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
@@ -162,29 +181,29 @@ fun EditTransactionScreen(
                         onDateChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
                     }
                     showDatePicker = false
-                }) { Text(stringResource(R.string.ok)) }
+                }) { Text(stringResource(R.string.pick_date)) }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.cancel)) }
             },
         ) { DatePicker(pickerState) }
     }
+}
 
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.delete_confirm_title)) },
-            text = { Text(stringResource(R.string.delete_confirm_message)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    onDelete()
-                }) { Text(stringResource(R.string.delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) }
-            },
-        )
+/** Nguồn của giao dịch đang phân loại: ngày trong thông báo VietinBank và ví sẽ ghi vào. */
+@Composable
+private fun BankSource(state: EditUiState) {
+    BlockCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.bank_source, state.date.shortDate()), style = MaterialTheme.typography.titleSmall)
+            state.wallets.firstOrNull { it.id == state.walletId }?.let { wallet ->
+                Text(
+                    stringResource(R.string.bank_source_wallet, wallet.name),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 

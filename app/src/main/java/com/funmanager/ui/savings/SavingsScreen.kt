@@ -29,7 +29,7 @@ import com.funmanager.domain.formatVnd
 import com.funmanager.ui.components.AppFab
 import com.funmanager.ui.components.HeroCard
 import com.funmanager.ui.components.MoneyText
-import com.funmanager.ui.components.onAccentGradient
+import com.funmanager.ui.components.onAccentBlock
 import com.funmanager.ui.theme.FunManagerTheme
 import java.time.LocalDate
 
@@ -60,7 +60,7 @@ fun SavingsScreen(state: SavingsUiState, onAdd: () -> Unit, onOpen: (Long) -> Un
         ) {
             item {
                 HeroCard {
-                    val on = onAccentGradient()
+                    val on = onAccentBlock()
                     Text(stringResource(R.string.total_saved), style = MaterialTheme.typography.titleSmall, color = on.copy(alpha = 0.85f))
                     MoneyText(state.totalSaved, color = on, style = MaterialTheme.typography.headlineLarge)
                     if (state.totalTarget > 0) {

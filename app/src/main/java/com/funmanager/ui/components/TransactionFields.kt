@@ -79,6 +79,8 @@ fun CategoryPicker(
     onSelect: (Long) -> Unit,
     isError: Boolean,
     title: String = stringResource(R.string.category),
+    /** Danh mục app tự đoán; chip của nó ghi thêm "gợi ý" để không bị nhầm là người dùng đã chọn. */
+    suggestedId: Long? = null,
 ) {
     Column {
         Text(title, style = MaterialTheme.typography.titleSmall)
@@ -94,7 +96,15 @@ fun CategoryPicker(
                 FilterChip(
                     selected = selectedId == category.id,
                     onClick = { onSelect(category.id) },
-                    label = { Text(category.name) },
+                    label = {
+                        Text(
+                            if (category.id == suggestedId) {
+                                stringResource(R.string.category_suggested, category.name)
+                            } else {
+                                category.name
+                            },
+                        )
+                    },
                     leadingIcon = { CategoryIcon(category, size = 20.dp) },
                 )
             }

@@ -9,27 +9,27 @@ import com.funmanager.domain.DailyAllowance
 import com.funmanager.domain.MonthSnapshot
 import com.funmanager.domain.ReallocationError
 import com.funmanager.domain.SUGGESTION_MONTHS
+import com.funmanager.domain.WidgetCategoryLine
 import com.funmanager.domain.applyAdjustments
 import com.funmanager.domain.applyLinkedWallets
 import com.funmanager.domain.budgetChange
 import com.funmanager.domain.dailyAllowance
+import com.funmanager.domain.dueOccurrences
 import com.funmanager.domain.effectiveBudgets
 import com.funmanager.domain.maxReallocatable
+import com.funmanager.domain.resumeMonth
 import com.funmanager.domain.suggestBudgets
 import com.funmanager.domain.validateReallocation
 import com.funmanager.domain.walletBalances
-import com.funmanager.domain.WidgetCategoryLine
 import com.funmanager.domain.widgetCategoryLines
-import com.funmanager.domain.dueOccurrences
-import com.funmanager.domain.resumeMonth
+import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.time.LocalDate
-import java.time.YearMonth
 
 /** [cycle]: kỳ thu chi hiện tại; các hàm nhận Flow lấy kỳ qua tham số để khớp với dữ liệu đang hiển thị. */
 class FinanceRepository(private val db: AppDatabase, val cycle: StateFlow<BillingCycle>) {
@@ -283,6 +283,11 @@ class FinanceRepository(private val db: AppDatabase, val cycle: StateFlow<Billin
     }
 
     suspend fun dismissPendingBank(id: Long) = db.pendingBankDao().delete(id)
+
+    /** Đưa lại mục chờ đã bỏ qua (Hoàn tác), giữ nguyên id. */
+    suspend fun restorePendingBank(pending: PendingBankTransaction) {
+        db.pendingBankDao().insert(pending)
+    }
 
     /** Lưu giao dịch đã phân loại và xoá mục chờ tương ứng trong cùng một transaction. */
     suspend fun savePendingBank(transaction: Transaction, pendingId: Long) = db.withTransaction {

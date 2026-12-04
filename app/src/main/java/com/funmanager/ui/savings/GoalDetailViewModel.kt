@@ -6,13 +6,18 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.funmanager.R
 import com.funmanager.data.FinanceRepository
 import com.funmanager.data.GoalWithSaved
 import com.funmanager.data.SavingsDeposit
 import com.funmanager.domain.canWithdraw
+import com.funmanager.domain.formatVnd
 import com.funmanager.domain.parseVnd
+import com.funmanager.ui.AppMessages
 import com.funmanager.ui.components.formatAmountInput
 import com.funmanager.ui.container
+import java.time.LocalDate
+import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +25,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 enum class AmountError { INVALID, EXCEEDS_SAVED }
 
@@ -43,6 +47,7 @@ data class GoalDetailUiState(
 
 class GoalDetailViewModel(
     private val repository: FinanceRepository,
+    private val messages: AppMessages,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -106,6 +111,7 @@ class GoalDetailViewModel(
         viewModelScope.launch {
             repository.deleteSavingsDeposit(deposit.id)
             ui.update { it.copy(pendingDelete = null) }
+            messages.showUndo(R.string.deleted_deposit, formatVnd(abs(deposit.amount))) { repository.addSavingsDeposit(deposit) }
         }
     }
 
@@ -113,7 +119,7 @@ class GoalDetailViewModel(
         const val ARG_ID = "id"
 
         val Factory = viewModelFactory {
-            initializer { GoalDetailViewModel(container.repository, createSavedStateHandle()) }
+            initializer { GoalDetailViewModel(container.repository, container.messages, createSavedStateHandle()) }
         }
     }
 }

@@ -26,7 +26,7 @@ import com.funmanager.data.GoalWithSaved
 import com.funmanager.domain.GoalProgress
 import com.funmanager.domain.formatVnd
 import com.funmanager.domain.monthlyNeeded
-import com.funmanager.ui.components.GlassCard
+import com.funmanager.ui.components.BlockCard
 import com.funmanager.ui.components.IconBubble
 import com.funmanager.ui.components.MoneyText
 import com.funmanager.ui.components.iconFor
@@ -113,5 +113,5 @@ fun GoalCard(
             }
         }
     }
-    GlassCard(modifier = modifier.fillMaxWidth(), onClick = onClick) { content() }
+    BlockCard(modifier = modifier.fillMaxWidth(), onClick = onClick) { content() }
 }

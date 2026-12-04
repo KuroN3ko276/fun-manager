@@ -45,7 +45,7 @@ import com.funmanager.domain.CategoryTotal
 import com.funmanager.domain.formatVnd
 import com.funmanager.domain.summarize
 import com.funmanager.ui.components.CategoryIcon
-import com.funmanager.ui.components.GlassCard
+import com.funmanager.ui.components.BlockCard
 import com.funmanager.ui.components.IncomeExpenseBarChart
 import com.funmanager.ui.components.MoneyText
 import com.funmanager.ui.components.MonthSelector
@@ -122,7 +122,7 @@ fun ReportScreen(
             }
             if (state.totals.isNotEmpty()) {
                 item {
-                    GlassCard(Modifier.fillMaxWidth()) {
+                    BlockCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
                             state.totals.forEach { CategoryTotalRow(it) }
                         }
@@ -135,7 +135,7 @@ fun ReportScreen(
 
 @Composable
 private fun TrendCard(state: ReportUiState, onSelect: (YearMonth) -> Unit) {
-    GlassCard(Modifier.fillMaxWidth()) {
+    BlockCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
