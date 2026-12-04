@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Build
+import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import com.funmanager.FunManagerApp
@@ -28,7 +29,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Widget màn hình chính: tổng chi tháng (tuỳ chọn) và số tiền còn lại của các danh mục đã chọn.
+ * Widget màn hình chính (kiểu khối neo-brutalism): tổng chi tháng, số còn tiêu được hôm nay và
+ * số tiền còn lại của các danh mục đã chọn.
  * Không hiển thị thu nhập.
  */
 class SummaryWidgetProvider : AppWidgetProvider() {
@@ -79,27 +81,57 @@ class SummaryWidgetProvider : AppWidgetProvider() {
             manager.updateAppWidget(widgetId, buildViews(context, widgetId, config, data))
         }
 
+        /**
+         * Android 12+ chọn bố cục theo kích thước đang đặt: 2×2 chỉ một khối số chính, 4×2 thêm "hôm nay",
+         * cao hơn thì thêm các danh mục. Bản cũ hơn luôn dùng bố cục đầy đủ.
+         */
         private fun buildViews(context: Context, widgetId: Int, config: WidgetConfig, data: WidgetData): RemoteViews {
-            val views = RemoteViews(context.packageName, R.layout.widget_summary)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return buildViews(context, widgetId, config, data, WidgetSize.LARGE)
+            return RemoteViews(
+                WidgetSize.entries.associate { size ->
+                    SizeF(size.minWidthDp, size.minHeightDp) to buildViews(context, widgetId, config, data, size)
+                },
+            )
+        }
+
+        private fun buildViews(context: Context, widgetId: Int, config: WidgetConfig, data: WidgetData, size: WidgetSize): RemoteViews {
+            val views = RemoteViews(context.packageName, size.layout)
+            val s = data.snapshot
+            val budget = s.budget
             val accent = accentColor(context)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 views.setColorStateList(R.id.widget_add, "setBackgroundTintList", ColorStateList.valueOf(accent))
+                // Khối chính đổi màu khi gần chạm / vượt ngân sách tổng.
+                val block = when (budget?.level) {
+                    BudgetLevel.WARNING -> context.getColor(R.color.widget_block_warning)
+                    BudgetLevel.EXCEEDED -> context.getColor(R.color.widget_block_over)
+                    else -> accent
+                }
+                views.setColorStateList(R.id.widget_hero, "setBackgroundTintList", ColorStateList.valueOf(block))
             }
-            val s = data.snapshot
             views.setTextViewText(R.id.widget_month, s.month.label())
 
-            views.setViewVisibility(R.id.widget_total, if (config.showTotal) View.VISIBLE else View.GONE)
-            if (config.showTotal) {
+            // Ô nhỏ ưu tiên "hôm nay còn tiêu được" vì đó là con số cần nhất khi liếc nhanh.
+            val allowance = data.allowance?.takeIf { it.perDay != 0L }
+            if (size == WidgetSize.SMALL && allowance != null) {
+                val over = allowance.leftToday < 0
+                views.setTextViewText(
+                    R.id.widget_hero_label,
+                    context.getString(if (over) R.string.widget_today_over_label else R.string.widget_today_label),
+                )
+                views.setTextViewText(R.id.widget_expense, formatVnd(if (over) -allowance.leftToday else allowance.leftToday))
+            } else {
+                views.setTextViewText(R.id.widget_hero_label, context.getString(R.string.widget_spent))
                 views.setTextViewText(R.id.widget_expense, formatVnd(s.expense))
-                val budget = s.budget
-                if (budget == null) {
-                    views.setViewVisibility(R.id.widget_progress, View.GONE)
-                    views.setViewVisibility(R.id.widget_detail, View.GONE)
-                } else {
-                    views.setViewVisibility(R.id.widget_progress, View.VISIBLE)
+            }
+            if (budget == null) {
+                views.setViewVisibility(R.id.widget_progress, View.GONE)
+                if (size != WidgetSize.SMALL) views.setViewVisibility(R.id.widget_detail, View.GONE)
+            } else {
+                views.setViewVisibility(R.id.widget_progress, View.VISIBLE)
+                views.setProgressBar(R.id.widget_progress, 100, s.budgetPercent, false)
+                if (size != WidgetSize.SMALL) {
                     views.setViewVisibility(R.id.widget_detail, View.VISIBLE)
-                    views.setProgressBar(R.id.widget_progress, 100, s.budgetPercent, false)
-                    tintProgress(context, views, R.id.widget_progress, budget.level, accent)
                     val text = if (budget.level == BudgetLevel.EXCEEDED) {
                         context.getString(R.string.widget_over_budget, formatVnd(-budget.remaining), formatVnd(budget.limit))
                     } else {
@@ -108,29 +140,27 @@ class SummaryWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(R.id.widget_detail, text)
                 }
             }
-            bindAllowance(context, views, data.allowance, accent, visible = config.showTotal)
+            if (size != WidgetSize.SMALL) bindAllowance(context, views, allowance)
 
-            ROWS.forEachIndexed { i, row ->
-                val line = data.lines.getOrNull(i)
-                if (line == null) {
-                    views.setViewVisibility(row.root, View.GONE)
-                } else {
-                    bindRow(context, views, row, line, accent)
+            if (size == WidgetSize.LARGE) {
+                // Chỉ bố cục lớn có danh mục; tuỳ chọn "ẩn tổng" chỉ áp dụng ở đây để ô nhỏ không trống.
+                views.setViewVisibility(R.id.widget_total, if (config.showTotal) View.VISIBLE else View.GONE)
+                ROWS.forEachIndexed { i, row ->
+                    val line = data.lines.getOrNull(i)
+                    if (line == null) views.setViewVisibility(row.root, View.GONE) else bindRow(context, views, row, line)
                 }
+                views.setViewVisibility(R.id.widget_empty, if (data.lines.isEmpty()) View.VISIBLE else View.GONE)
             }
-            val nothing = data.lines.isEmpty() && !config.showTotal
-            views.setViewVisibility(R.id.widget_empty, if (data.lines.isEmpty()) View.VISIBLE else View.GONE)
-            if (nothing) views.setViewVisibility(R.id.widget_total, View.GONE)
 
             views.setOnClickPendingIntent(R.id.widget_root, activityIntent(context, add = false))
             views.setOnClickPendingIntent(R.id.widget_add, activityIntent(context, add = true))
-            views.setOnClickPendingIntent(R.id.widget_settings, configIntent(context, widgetId))
+            if (size != WidgetSize.SMALL) views.setOnClickPendingIntent(R.id.widget_settings, configIntent(context, widgetId))
             return views
         }
 
-        /** Dòng "Hôm nay còn được tiêu" dưới tổng chi (chỉ khi đã đặt ngân sách và chưa vượt cả tháng). */
-        private fun bindAllowance(context: Context, views: RemoteViews, allowance: DailyAllowance?, accent: Int, visible: Boolean) {
-            if (!visible || allowance == null || allowance.perDay == 0L) {
+        /** Viên "Hôm nay còn được tiêu" dưới khối chính (chỉ khi đã đặt ngân sách và chưa vượt cả tháng). */
+        private fun bindAllowance(context: Context, views: RemoteViews, allowance: DailyAllowance?) {
+            if (allowance == null) {
                 views.setViewVisibility(R.id.widget_today, View.GONE)
                 return
             }
@@ -144,10 +174,10 @@ class SummaryWidgetProvider : AppWidgetProvider() {
                     context.getString(R.string.widget_today_left, formatVnd(allowance.leftToday))
                 },
             )
-            views.setTextColor(R.id.widget_today, if (over) context.getColor(R.color.widget_warning) else accent)
+            views.setTextColor(R.id.widget_today, context.getColor(if (over) R.color.widget_expense else R.color.widget_text))
         }
 
-                private fun bindRow(context: Context, views: RemoteViews, row: Row, line: WidgetCategoryLine, accent: Int) {
+        private fun bindRow(context: Context, views: RemoteViews, row: Row, line: WidgetCategoryLine) {
             views.setViewVisibility(row.root, View.VISIBLE)
             views.setInt(row.dot, "setColorFilter", line.category.color.toInt())
             views.setTextViewText(row.name, line.category.name)
@@ -163,31 +193,30 @@ class SummaryWidgetProvider : AppWidgetProvider() {
                     context.getString(R.string.widget_cat_left, formatVnd(budget.remaining))
                 }
                 views.setTextViewText(row.amount, text)
-                views.setTextColor(row.amount, levelColorInt(context, budget.level, accent))
+                views.setTextColor(row.amount, levelColorInt(context, budget.level))
                 views.setViewVisibility(row.progress, View.VISIBLE)
                 views.setProgressBar(row.progress, 100, (budget.ratio * 100).toInt().coerceIn(0, 100), false)
-                tintProgress(context, views, row.progress, budget.level, accent)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    views.setColorStateList(row.progress, "setProgressTintList", ColorStateList.valueOf(levelColorInt(context, budget.level)))
+                }
             }
         }
 
-        /** Màu chủ đạo hiện tại theo chế độ sáng/tối của hệ thống. */
+        /** Màu khối chủ đạo hiện tại theo chế độ sáng/tối của hệ thống. */
         private fun accentColor(context: Context): Int {
             val night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES
-            return paletteFor(ThemeStore(context).accent, night).primary.toInt()
+            return paletteFor(ThemeStore(context).accent, night).accent.toInt()
         }
 
-        private fun levelColorInt(context: Context, level: BudgetLevel, accent: Int): Int = when (level) {
-            BudgetLevel.OK -> accent
-            BudgetLevel.WARNING -> context.getColor(R.color.widget_warning)
-            BudgetLevel.EXCEEDED -> context.getColor(R.color.widget_expense)
-        }
-
-        private fun tintProgress(context: Context, views: RemoteViews, id: Int, level: BudgetLevel, accent: Int) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                views.setColorStateList(id, "setProgressTintList", ColorStateList.valueOf(levelColorInt(context, level, accent)))
-            }
-        }
+        /** Chữ & thanh của danh mục: mực khi ổn, cam/đỏ khi gần chạm / vượt (màu chủ đạo chỉ dùng cho khối). */
+        private fun levelColorInt(context: Context, level: BudgetLevel): Int = context.getColor(
+            when (level) {
+                BudgetLevel.OK -> R.color.widget_ink
+                BudgetLevel.WARNING -> R.color.widget_warning
+                BudgetLevel.EXCEEDED -> R.color.widget_expense
+            },
+        )
 
         private fun activityIntent(context: Context, add: Boolean): PendingIntent {
             val intent = Intent(context, MainActivity::class.java)
@@ -215,6 +244,12 @@ class SummaryWidgetProvider : AppWidgetProvider() {
         }
 
         private const val CONFIG_REQUEST_BASE = 1000
+
+        private enum class WidgetSize(val layout: Int, val minWidthDp: Float, val minHeightDp: Float) {
+            SMALL(R.layout.widget_small, 110f, 110f),
+            MEDIUM(R.layout.widget_medium, 180f, 110f),
+            LARGE(R.layout.widget_summary, 180f, 260f),
+        }
 
         private data class Row(val root: Int, val dot: Int, val name: Int, val amount: Int, val progress: Int)
     }

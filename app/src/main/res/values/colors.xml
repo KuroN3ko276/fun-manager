@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_background">#FFFFFFFF</color>
-    <color name="widget_text">#FF1C1B1F</color>
-    <color name="widget_text_secondary">#FF5F5B66</color>
-    <color name="widget_track">#FFE6E0E9</color>
-    <color name="widget_accent">#FF2E7D32</color>
+    <color name="widget_background">#FFFFF4DE</color>
+    <color name="widget_ink">#FF111111</color>
+    <color name="widget_text">#FF111111</color>
+    <color name="widget_text_secondary">#FF5A5245</color>
+    <color name="widget_track">#FFE9DFCC</color>
+    <!-- Màu khối mặc định (Android < 12 không tô lại được theo màu chủ đạo). -->
+    <color name="widget_accent">#FFFFD23F</color>
+    <color name="widget_on_accent">#FF111111</color>
+    <!-- Khối đổi màu khi gần chạm / vượt ngân sách; chữ trên khối luôn là mực. -->
+    <color name="widget_block_warning">#FFFF9F43</color>
+    <color name="widget_block_over">#FFFF6B6B</color>
     <color name="widget_expense">#FFC62828</color>
-    <color name="widget_warning">#FFEF6C00</color>
+    <color name="widget_warning">#FFA35200</color>
 </resources>
