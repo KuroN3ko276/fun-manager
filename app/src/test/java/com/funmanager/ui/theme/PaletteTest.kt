@@ -38,6 +38,8 @@ class PaletteTest {
         for (accent in Accent.entries) for (dark in listOf(false, true)) {
             val p = paletteFor(accent, dark)
             check(failures, "$accent dark=$dark onAccent", p.onAccent, p.accent, 4.5)
+            check(failures, "$accent dark=$dark onAccent/inset", p.onAccent, p.accentInset, 4.5)
+            check(failures, "$accent dark=$dark accentEdge", p.accentEdge, p.accent, 3.0)
             check(failures, "$accent dark=$dark onPrimary", p.onPrimary, p.primary, 4.5)
             check(failures, "$accent dark=$dark onSecondaryContainer", p.onSecondaryContainer, p.secondaryContainer, 4.5)
             check(failures, "$accent dark=$dark ink/backdrop", p.ink, p.backdrop, 3.0)

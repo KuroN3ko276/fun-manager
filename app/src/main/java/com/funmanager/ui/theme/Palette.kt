@@ -26,8 +26,13 @@ data class Palette(
     /** Khối màu chủ đạo và chữ trên nó. */
     val accent: Long,
     val onAccent: Long,
-    /** Mực: viền và bóng lệch của thẻ, chữ chính. */
+    /** Mực: viền thẻ, chữ chính. */
     val ink: Long,
+    /** Bóng lệch của thẻ (chế độ tối dùng đen để tạo chiều sâu thay vì viền sáng loá). */
+    val shadow: Long,
+    /** Viền khối màu chủ đạo và nền viên nhỏ đặt trên khối (khối luôn sáng nên giữ nguyên ở hai chế độ). */
+    val accentEdge: Long,
+    val accentInset: Long,
     val primary: Long,
     val onPrimary: Long,
     val secondaryContainer: Long,
@@ -55,6 +60,9 @@ fun paletteFor(accent: Accent, dark: Boolean): Palette = if (!dark) {
         accent = accent.color,
         onAccent = INK,
         ink = INK,
+        shadow = INK,
+        accentEdge = INK,
+        accentInset = 0xFFFFFFFF,
         // Nút đặc màu mực, chữ màu khối.
         primary = INK,
         onPrimary = accent.color,
@@ -76,6 +84,9 @@ fun paletteFor(accent: Accent, dark: Boolean): Palette = if (!dark) {
         accent = accent.color,
         onAccent = INK,
         ink = CREAM,
+        shadow = 0xFF000000,
+        accentEdge = INK,
+        accentInset = 0xFFFFFFFF,
         // Chế độ tối: nút đặc màu khối, chữ mực.
         primary = accent.color,
         onPrimary = INK,
@@ -83,11 +94,13 @@ fun paletteFor(accent: Accent, dark: Boolean): Palette = if (!dark) {
         onSecondaryContainer = INK,
         onSurface = CREAM,
         onSurfaceVariant = 0xFFBDB5A6,
-        backdrop = 0xFF141414,
-        card = 0xFF222222,
-        cardStrong = composite(0x2E000000L or (accent.color and 0xFFFFFF), 0xFF222222),
-        dialog = 0xFF262626,
-        track = 0xFF3A3A3A,
+        // Nền than ấm hơi sáng để bóng đen còn thấy được; thẻ cần chú ý chỉ sáng hơn, không pha màu khối
+        // (pha vàng vào nền tối ra màu ô liu đục).
+        backdrop = 0xFF1F1E24,
+        card = 0xFF2C2B32,
+        cardStrong = 0xFF3A3941,
+        dialog = 0xFF302F37,
+        track = 0xFF45444D,
         income = 0xFF8FE3A0,
         expense = 0xFFFF8A8A,
         warning = 0xFFFFC46B,

@@ -37,6 +37,7 @@ fun HeroCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, conte
         color = LocalAppColors.current.accent,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
+        border = LocalAppColors.current.accentEdge,
         onClick = onClick,
     ) {
         Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
@@ -67,13 +68,15 @@ fun BalanceHero(label: String, balance: Long, income: Long, expense: Long, incom
 
 @Composable
 fun RowScope.HeroPill(icon: ImageVector, label: String, amount: Long) {
-    val on = MaterialTheme.colorScheme.onSurface
+    // Viên nằm trên khối màu: nền trắng viền mực ở cả hai chế độ, như một miếng dán.
+    val colors = LocalAppColors.current
+    val on = colors.onAccent
     Row(
         Modifier
             .weight(1f)
             .clip(RoundedCornerShape(16.dp))
-            .background(LocalAppColors.current.card)
-            .border(BlockBorder, LocalAppColors.current.ink, RoundedCornerShape(16.dp))
+            .background(colors.accentInset)
+            .border(BlockBorder, colors.accentEdge, RoundedCornerShape(16.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

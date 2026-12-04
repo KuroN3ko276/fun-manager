@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_background">#FF222222</color>
+    <color name="widget_background">#FF2C2B32</color>
+    <color name="widget_shadow">#FF000000</color>
     <color name="widget_ink">#FFF3EBDD</color>
     <color name="widget_text">#FFF3EBDD</color>
     <color name="widget_text_secondary">#FFBDB5A6</color>
-    <color name="widget_track">#FF3A3A3A</color>
+    <color name="widget_track">#FF45444D</color>
     <color name="widget_expense">#FFFF8A8A</color>
     <color name="widget_warning">#FFFFC46B</color>
 </resources>

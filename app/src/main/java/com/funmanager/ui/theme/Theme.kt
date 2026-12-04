@@ -27,8 +27,11 @@ data class AppColors(
     val backdrop: Color,
     val card: Color,
     val cardStrong: Color,
-    /** Viền và bóng lệch của thẻ. */
+    /** Viền thẻ; bóng lệch dùng [shadow]. */
     val ink: Color,
+    val shadow: Color,
+    val accentEdge: Color,
+    val accentInset: Color,
     /** Khối màu chủ đạo (thẻ nổi bật, chip đang chọn) và chữ trên nó. */
     val accent: Color,
     val onAccent: Color,
@@ -46,6 +49,9 @@ private fun appColors(p: Palette, dark: Boolean) = AppColors(
     card = Color(p.card),
     cardStrong = Color(p.cardStrong),
     ink = Color(p.ink),
+    shadow = Color(p.shadow),
+    accentEdge = Color(p.accentEdge),
+    accentInset = Color(p.accentInset),
     accent = Color(p.accent),
     onAccent = Color(p.onAccent),
     track = Color(p.track),

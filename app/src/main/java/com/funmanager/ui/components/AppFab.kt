@@ -15,7 +15,13 @@ import com.funmanager.ui.theme.LocalAppColors
 /** Nút ＋ dạng khối màu chủ đạo (viền & bóng mực), dùng thống nhất ở mọi màn. */
 @Composable
 fun AppFab(onClick: () -> Unit, contentDescription: String, modifier: Modifier = Modifier) {
-    BrutalBox(color = LocalAppColors.current.accent, modifier = modifier, shape = RoundedCornerShape(18.dp), onClick = onClick) {
+    BrutalBox(
+        color = LocalAppColors.current.accent,
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        border = LocalAppColors.current.accentEdge,
+        onClick = onClick,
+    ) {
         Box(Modifier.size(60.dp), contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.Add, contentDescription, tint = LocalAppColors.current.onAccent, modifier = Modifier.size(30.dp))
         }

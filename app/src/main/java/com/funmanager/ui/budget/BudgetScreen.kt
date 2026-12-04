@@ -533,16 +533,16 @@ private fun TotalBudgetCard(state: BudgetUiState, onClick: () -> Unit) {
             }
         }
         if (total.level != BudgetLevel.OK) {
-            // Cảnh báo nổi trên khối màu: viên trắng viền mực, chữ đỏ/cam để không lẫn vào màu chủ đạo.
+            // Cảnh báo nổi trên khối màu: viên trắng viền mực như miếng dán (chữ nói rõ gần chạm hay đã vượt).
             val pill = RoundedCornerShape(50)
             Text(
                 stringResource(if (exceeded) R.string.total_over_warning else R.string.total_near_warning),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = if (exceeded) ExpenseColor else WarningColor,
+                color = LocalAppColors.current.onAccent,
                 modifier = Modifier
-                    .background(LocalAppColors.current.card, pill)
-                    .border(BlockBorder, LocalAppColors.current.ink, pill)
+                    .background(LocalAppColors.current.accentInset, pill)
+                    .border(BlockBorder, LocalAppColors.current.accentEdge, pill)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }

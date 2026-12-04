@@ -42,7 +42,7 @@ fun AppBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.(
 }
 
 /**
- * Khung khối dùng chung: viền mực dày + bóng mực lệch xuống phải. Khối bấm được thì "lún" vào bóng
+ * Khung khối dùng chung: viền dày + bóng đặc lệch xuống phải. Khối bấm được thì "lún" vào bóng
  * khi nhấn, để người dùng thấy ngay mình đã chạm.
  */
 @Composable
@@ -51,10 +51,11 @@ fun BrutalBox(
     modifier: Modifier = Modifier,
     shape: Shape = MaterialTheme.shapes.large,
     shadow: Dp = BlockShadow,
+    border: Color = LocalAppColors.current.ink,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val ink = LocalAppColors.current.ink
+    val shadowColor = LocalAppColors.current.shadow
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val sink by animateDpAsState(if (pressed) shadow else 0.dp, label = "sink")
@@ -64,7 +65,7 @@ fun BrutalBox(
             .drawBehind {
                 val outline = shape.createOutline(size, layoutDirection, this)
                 val d = shadow.toPx()
-                translate(d, d) { drawOutline(outline, ink) }
+                translate(d, d) { drawOutline(outline, shadowColor) }
             },
         // Khối bên trong nhận đúng kích thước của khung (fillMaxWidth, weight… đặt ở [modifier]).
         propagateMinConstraints = true,
@@ -74,7 +75,7 @@ fun BrutalBox(
                 .offset(sink, sink)
                 .clip(shape)
                 .background(color)
-                .border(BlockBorder, ink, shape)
+                .border(BlockBorder, border, shape)
                 .then(if (onClick != null) Modifier.clickable(interaction, indication = null, role = Role.Button, onClick = onClick) else Modifier),
             content = content,
         )
