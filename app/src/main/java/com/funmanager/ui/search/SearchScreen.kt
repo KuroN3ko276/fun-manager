@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
@@ -29,8 +28,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,7 +49,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -60,6 +58,7 @@ import com.funmanager.R
 import com.funmanager.data.DefaultCategories
 import com.funmanager.data.TransactionType
 import com.funmanager.domain.DatePreset
+import com.funmanager.ui.components.AmountField
 import com.funmanager.ui.components.CategoryIcon
 import com.funmanager.ui.components.DayGroupCard
 import com.funmanager.ui.components.BlockCard
@@ -258,20 +257,22 @@ private fun FilterPanel(state: SearchUiState, actions: SearchActions) {
             HorizontalDivider()
             Text(stringResource(R.string.filter_amount), style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = state.input.minText,
-                    onValueChange = actions.onMinChange,
-                    label = { Text(stringResource(R.string.amount_from)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                AmountField(
+                    text = state.input.minText,
+                    onChange = actions.onMinChange,
+                    isError = false,
+                    label = stringResource(R.string.amount_from),
+                    showCurrency = false,
+                    textStyle = LocalTextStyle.current,
                     modifier = Modifier.weight(1f),
                 )
-                OutlinedTextField(
-                    value = state.input.maxText,
-                    onValueChange = actions.onMaxChange,
-                    label = { Text(stringResource(R.string.amount_to)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                AmountField(
+                    text = state.input.maxText,
+                    onChange = actions.onMaxChange,
+                    isError = false,
+                    label = stringResource(R.string.amount_to),
+                    showCurrency = false,
+                    textStyle = LocalTextStyle.current,
                     modifier = Modifier.weight(1f),
                 )
             }

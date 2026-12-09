@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -35,9 +34,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -58,10 +57,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -88,6 +84,7 @@ import com.funmanager.domain.parseVnd
 import com.funmanager.domain.reduceSuggestion
 import com.funmanager.domain.summarize
 import com.funmanager.domain.validateReallocation
+import com.funmanager.ui.components.AmountField
 import com.funmanager.ui.components.BlockBorder
 import com.funmanager.ui.components.BlockCard
 import com.funmanager.ui.components.BudgetBar
@@ -98,7 +95,6 @@ import com.funmanager.ui.components.HeroCard
 import com.funmanager.ui.components.MoneyText
 import com.funmanager.ui.components.MonthSelector
 import com.funmanager.ui.components.color
-import com.funmanager.ui.components.formatAmountInput
 import com.funmanager.ui.components.label
 import com.funmanager.ui.components.onAccentBlock
 import com.funmanager.ui.theme.ExpenseColor
@@ -426,11 +422,10 @@ private fun ReallocateDialog(
                     isError = false,
                     title = stringResource(R.string.reallocate_to),
                 )
-                OutlinedTextField(
-                    value = TextFieldValue(text, selection = TextRange(text.length)),
-                    onValueChange = { v -> text = formatAmountInput(v.text) },
-                    label = { Text(stringResource(R.string.reallocate_amount)) },
-                    suffix = { Text("₫") },
+                AmountField(
+                    text = text,
+                    onChange = { text = it },
+                    label = stringResource(R.string.reallocate_amount),
                     isError = error == ReallocationError.EXCEEDS_REMAINING,
                     supportingText = {
                         Text(
@@ -442,9 +437,7 @@ private fun ReallocateDialog(
                             },
                         )
                     },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
+                    textStyle = LocalTextStyle.current,
                 )
             }
         },
@@ -712,7 +705,7 @@ private fun LimitDialog(
     onSave: (String) -> Unit,
 ) {
     val initialText = initial?.let { groupDigits(it.toString()) }.orEmpty()
-    var value by remember { mutableStateOf(TextFieldValue(initialText, selection = TextRange(initialText.length))) }
+    var text by remember { mutableStateOf(initialText) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     AlertDialog(
@@ -721,23 +714,18 @@ private fun LimitDialog(
         title = { Text(title) },
         text = {
             Column {
-                OutlinedTextField(
-                    value = value,
-                    onValueChange = { v ->
-                        val formatted = formatAmountInput(v.text)
-                        value = TextFieldValue(formatted, selection = TextRange(formatted.length))
-                    },
-                    label = { Text(stringResource(R.string.monthly_limit)) },
-                    suffix = { Text("₫") },
+                AmountField(
+                    text = text,
+                    onChange = { text = it },
+                    isError = false,
+                    label = stringResource(R.string.monthly_limit),
                     supportingText = { Text(stringResource(R.string.limit_hint_from, month.label())) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    textStyle = LocalTextStyle.current,
                     modifier = Modifier.focusRequester(focus),
                 )
                 if (suggested != null) {
                     TextButton(onClick = {
-                        val text = groupDigits(suggested.toString())
-                        value = TextFieldValue(text, selection = TextRange(text.length))
+                        text = groupDigits(suggested.toString())
                     }) {
                         Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
@@ -746,7 +734,7 @@ private fun LimitDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(value.text) }) { Text(stringResource(R.string.save)) } },
+        confirmButton = { TextButton(onClick = { onSave(text) }) { Text(stringResource(R.string.save)) } },
         dismissButton = {
             Row {
                 if (initial != null) {
